@@ -83,17 +83,25 @@ class PaperLayout {
       _pair(sheet.foundations[0], sheet.foundations[2]),
       _pair(sheet.foundations[1], sheet.foundations[3]),
     ];
-    final bands = [
-      _combine([_session(sheet, second: false), ...foundations]),
-      _combine([_section('١   التهيئة'), _step(sheet.warm, label: false)]),
-      _combine([_section('٢   التدريس (الشرح والتفسير)'), _step(sheet.teaching.first)]),
-      for (final (i, item) in sheet.teaching.skip(1).indexed)
-        _step(item, example: i == 0, color: color),
-      _combine([_session(sheet, second: true), _section('٣   التدريب'), _step(sheet.practice.first)]),
-      for (final item in sheet.practice.skip(1).take(3)) _step(item),
-      _combine([_section('٤   التقويم'), _step(sheet.practice[4], label: false)]),
-      _combine([_section('٥   التوسعة'), _step(sheet.practice[5], label: false)]),
-    ];
+    List<_Band> layout({required bool compact}) {
+      _Band section(String value) => _section(value, compact: compact);
+      _Band step(Entry item, {bool label = true, bool example = false, Color ink = _red}) =>
+          _step(item, label: label, example: example, color: ink, compact: compact);
+      return [
+        _combine([_session(sheet, second: false), ...foundations]),
+        _combine([section('١   التهيئة'), step(sheet.warm, label: false)]),
+        _combine([section('٢   التدريس (الشرح والتفسير)'), step(sheet.teaching.first)]),
+        for (final (i, item) in sheet.teaching.skip(1).indexed)
+          step(item, example: i == 0, ink: color),
+        _combine([_session(sheet, second: true), section('٣   التدريب'), step(sheet.practice.first)]),
+        for (final item in sheet.practice.skip(1).take(3)) step(item),
+        _combine([section('٤   التقويم'), step(sheet.practice[4], label: false)]),
+        _combine([section('٥   التوسعة'), step(sheet.practice[5], label: false)]),
+      ];
+    }
+    final normal = layout(compact: false);
+    final fits = normal.fold(title.height, (height, band) => height + band.height) <= a4.height - _bottom;
+    final bands = fits ? normal : layout(compact: true);
     return _pages(sheet.lesson.title, bands, title, _dailyTitle(sheet, '', color, continued: true), color);
   }
 
@@ -209,32 +217,35 @@ _Band _pair(Entry start, Entry end) => _grid([
     _cell('${item.label}  /  ${item.text}', a4.width / 2, _light),
 ]);
 
-_Band _section(String title) {
+_Band _section(String title, {required bool compact}) {
   final width = _measure(title, a4.width - 22, size: 10.7, bold: true);
-  return _Band(25, (canvas, y) {
+  final offset = compact ? 1.0 : 4.0;
+  return _Band(compact ? 21 : 25, (canvas, y) {
     final fill = width + 22;
-    _fill(canvas, Rect.fromLTWH(a4.width - fill, y + 4, fill, 19), _greenTint);
-    _fill(canvas, Rect.fromLTWH(a4.width - 3, y + 4, 3, 19), _green);
-    _paintText(canvas, title, a4.width - fill + 6, y + 5, fill - 15,
+    _fill(canvas, Rect.fromLTWH(a4.width - fill, y + offset, fill, 19), _greenTint);
+    _fill(canvas, Rect.fromLTWH(a4.width - 3, y + offset, 3, 19), _green);
+    _paintText(canvas, title, a4.width - fill + 6, y + offset + 1, fill - 15,
       size: 10.7, bold: true, color: _green);
   });
 }
 
-_Band _step(Entry item, {bool label = true, bool example = false, Color color = _red}) {
+_Band _step(Entry item, {required bool compact, bool label = true, bool example = false, Color color = _red}) {
+  final size = compact ? 9.7 : 10.4;
+  final padding = compact ? 2.0 : 3.0;
   final labelWidth = label ? 108.0 : 0.0;
   final valueWidth = a4.width - 22 - labelWidth;
-  final titleHeight = label ? _height(item.label, labelWidth - 7, size: 10.4, bold: true) : 0.0;
-  final valueHeight = _height(item.text, valueWidth, size: 10.4, bold: false);
-  final h = (titleHeight > valueHeight ? titleHeight : valueHeight) + 6;
+  final titleHeight = label ? _height(item.label, labelWidth - 7, size: size, bold: true) : 0.0;
+  final valueHeight = _height(item.text, valueWidth, size: size, bold: false);
+  final h = (titleHeight > valueHeight ? titleHeight : valueHeight) + padding * 2;
   return _Band(h, (canvas, y) {
     if (example) {
       _fill(canvas, Rect.fromLTWH(0, y, a4.width, h), color.withValues(alpha: .075));
     }
     if (label) {
-      _paintText(canvas, item.label, a4.width - labelWidth - 9, y + 3, labelWidth,
-        size: 10.4, bold: true, color: example ? color : _red);
+      _paintText(canvas, item.label, a4.width - labelWidth - 9, y + padding, labelWidth,
+        size: size, bold: true, color: example ? color : _red);
     }
-    _paintText(canvas, item.text, 11, y + 3, valueWidth, size: 10.4);
+    _paintText(canvas, item.text, 11, y + padding, valueWidth, size: size);
     _rule(canvas, Offset(0, y + h), Offset(a4.width, y + h), _rules.withValues(alpha: .55));
   });
 }

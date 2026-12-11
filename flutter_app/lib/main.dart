@@ -35,6 +35,13 @@ class KhattatiApp extends StatelessWidget {
         border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(8))),
       ),
       appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: ink),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
+        minimumSize: const Size(44, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      )),
+      outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
+        minimumSize: const Size(44, 44), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+        side: const BorderSide(color: Color(0xffdee5f0)),
+      )),
     ),
     home: const _Startup(),
   );

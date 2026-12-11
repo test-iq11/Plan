@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khattati/daily_sheet.dart';
@@ -10,7 +13,13 @@ import 'package:khattati/plans.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late final Catalog catalog;
-  setUpAll(() async => catalog = await Catalog.load());
+  setUpAll(() async {
+    final fonts = FontLoader('NotoArabic')
+      ..addFont(rootBundle.load('assets/NotoSansArabic-Regular.ttf'))
+      ..addFont(rootBundle.load('assets/NotoSansArabic-Bold.ttf'));
+    await fonts.load();
+    catalog = await Catalog.load();
+  });
 
   test('all six schedules preserve curriculum order and exclude holidays', () {
     expect(catalog.lessons.length, 503);
@@ -75,12 +84,26 @@ void main() {
     expect(PlanPdf.fullA4.width, closeTo(a4.width, .01));
     expect(PlanPdf.fullA4.height, closeTo(a4.height, .01));
     final daily = await PlanPdf.daily(sheets);
-    final annual = await PlanPdf.annual(AnnualPlan.example(6, catalog), paperStyles.first);
+    final plan = AnnualPlan.example(6, catalog);
+    final annual = await PlanPdf.annual(plan, paperStyles.first);
     final output = Platform.environment['KHATTATI_PRINT_PROOFS'];
     if (output != null) {
       await Directory(output).create(recursive: true);
       await File('$output/Khattati-Daily-A4.pdf').writeAsBytes(daily);
       await File('$output/Khattati-Annual-A4.pdf').writeAsBytes(annual);
+      for (final (key, paper) in [
+        ('DAILY', first.first), ('ANNUAL', PaperLayout.annual(plan, paperStyles.first).first),
+      ]) {
+        final raster = await paper.rasterize(scale: 1.28);
+        try {
+          final data = await raster.toByteData(format: ui.ImageByteFormat.png);
+          final bytes = data!.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+          await File('$output/Khattati-$key.png').writeAsBytes(bytes);
+          stdout.writeln('KHATTATI_PAPER_PROOF_$key ${base64Encode(bytes)}');
+        } finally {
+          raster.dispose();
+        }
+      }
     }
     for (final bytes in [daily, annual]) {
       expect(ascii.decode(bytes.take(5).toList()), '%PDF-');
