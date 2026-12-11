@@ -2,22 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'plans.dart';
 
-class PaperMarginButton extends StatelessWidget {
-  const PaperMarginButton({super.key, required this.margins, required this.onChanged});
-  final PaperMargins margins;
-  final ValueChanged<PaperMargins> onChanged;
-
-  @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    icon: const Icon(Icons.fit_screen_outlined),
-    label: const Text('هوامش الطباعة'),
-    onPressed: () async {
-      final selection = await showDialog<PaperMargins>(context: context,
-        builder: (_) => _MarginDialog(initial: margins));
-      if (selection != null && context.mounted) onChanged(selection);
-    },
-  );
-}
+Future<PaperMargins?> choosePaperMargins(BuildContext context, PaperMargins current) =>
+    showDialog<PaperMargins>(context: context, builder: (_) => _MarginDialog(initial: current));
 
 class _MarginDialog extends StatefulWidget {
   const _MarginDialog({required this.initial});

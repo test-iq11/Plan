@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khattati/main.dart';
+import 'package:khattati/plan_controls.dart';
 import 'package:khattati/plans.dart';
 
 void main() {
@@ -19,10 +20,27 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Directionality(textDirection: TextDirection.rtl, child: PlanHome(catalog: catalog, store: store)),
     ));
-    await tester.ensureVisible(find.byKey(const Key('daily-preview')));
-    await tester.tap(find.byKey(const Key('daily-preview')));
+    final dates = find.byType(PlanDateCard);
+    expect(dates, findsNWidgets(2));
+    expect(tester.getSize(dates.first), tester.getSize(dates.last));
+    await tester.tap(find.text('جمع الأعداد الصحيحة'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('هوامش الطباعة'));
+    expect(find.text('اختر موضوع الدرس'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'جمع الأعداد');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'جمع الأعداد الصحيحة'));
+    await tester.pumpAndSettle();
+    final export = find.text('تحميل خطة المادة كاملة');
+    await tester.ensureVisible(export);
+    await tester.tap(export);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('${number(catalog.inGrade(6).length)} موضوعًا'), findsOneWidget);
+    await tester.tap(find.text('إلغاء'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('paper-preview-or-share')));
+    await tester.tap(find.byKey(const Key('paper-preview-or-share')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الهوامش'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ضيقة ٥ مم'));
     await tester.pump();
@@ -45,7 +63,7 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('annual-sample')));
     await tester.tap(find.byKey(const Key('annual-sample')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('هوامش الطباعة'));
+    await tester.tap(find.text('الهوامش'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('قياسية ١٠ مم'));
     await tester.pump();

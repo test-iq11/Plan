@@ -40,14 +40,17 @@ class DailySheet {
   late final List<Entry> metadata, foundations, teaching, practice;
   late final Entry warm;
 
-  static List<DailySheet> build(DailySettings settings, Catalog catalog, {bool samples = false}) {
+  static List<DailySheet> build(
+    DailySettings settings, Catalog catalog, {bool samples = false, bool allTopics = false}
+  ) {
     if (samples) {
       return [for (final style in DailyStyle.values) DailySheet(settings.lesson, style, settings, catalog)];
     }
     final lessons = catalog.inGrade(settings.lesson.grade);
-    final start = lessons.indexOf(settings.lesson);
+    final start = allTopics ? 0 : lessons.indexOf(settings.lesson);
+    final count = allTopics ? lessons.length : settings.count;
     return [
-      for (final (offset, lesson) in lessons.skip(start).take(settings.count).indexed)
+      for (final (offset, lesson) in lessons.skip(start).take(count).indexed)
         DailySheet(lesson, settings.style ?? DailyStyle.values[(start + offset - 1) % DailyStyle.values.length],
             settings, catalog),
     ];

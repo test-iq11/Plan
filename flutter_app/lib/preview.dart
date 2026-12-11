@@ -1,19 +1,18 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
-import 'package:printing/printing.dart';
 
 import 'daily_sheet.dart';
 import 'paper_gallery.dart';
 import 'paper_layout.dart';
-import 'paper_margins.dart';
+import 'paper_tools.dart';
 import 'plan_pdf.dart';
 import 'plans.dart';
 
-
 class DailyPreview extends StatefulWidget {
-  const DailyPreview({super.key, required this.sheets, required this.onMargins, this.samples = false});
+  const DailyPreview({
+    super.key, required this.sheets, required this.catalog, required this.onMargins, this.samples = false,
+  });
   final List<DailySheet> sheets;
+  final Catalog catalog;
   final bool samples;
   final ValueChanged<PaperMargins> onMargins;
 
@@ -32,8 +31,14 @@ class _DailyPreviewState extends State<DailyPreview> {
       _PaperMode(showPaper: showPaper, otherLabel: 'المحتوى',
         onChanged: (value) => setState(() => showPaper = value)),
       const SizedBox(height: 8),
-      _PdfActions(
-        name: 'Khattati-Daily.pdf',
+      PaperTools(
+        grade: widget.sheets.first.lesson.grade,
+        topicCount: widget.catalog.inGrade(widget.sheets.first.lesson.grade).length,
+        annual: false,
+        buildCollection: (progress) {
+          final settings = DailySettings(widget.catalog, widget.sheets.first.settings.toJson())..margins = margins;
+          return PlanPdf.dailyCollection(settings, widget.catalog, onProgress: progress);
+        },
         buildPdf: () => PlanPdf.daily(widget.sheets, margins: margins),
         margins: margins,
         onMargins: (value) {
@@ -108,8 +113,11 @@ class _AnnualPreviewState extends State<AnnualPreview> {
         _PaperMode(showPaper: showPaper, otherLabel: 'الجدول',
           onChanged: (value) => setState(() => showPaper = value)),
         const SizedBox(height: 8),
-        _PdfActions(
-          name: 'Khattati-Annual.pdf',
+        PaperTools(
+          grade: plan.grade,
+          topicCount: plan.count,
+          annual: true,
+          buildCollection: (_) => PlanPdf.annual(plan, style, margins: margins),
           buildPdf: () => PlanPdf.annual(plan, style, margins: margins),
           margins: margins,
           onMargins: (value) {
@@ -192,59 +200,6 @@ class _PreviewScaffold extends StatelessWidget {
       ),
     ))),
   );
-}
-
-class _PdfActions extends StatefulWidget {
-  const _PdfActions({
-    required this.name, required this.buildPdf, required this.caption,
-    required this.margins, required this.onMargins,
-  });
-  final String name;
-  final Future<Uint8List> Function() buildPdf;
-  final String caption;
-  final PaperMargins margins;
-  final ValueChanged<PaperMargins> onMargins;
-  @override
-  State<_PdfActions> createState() => _PdfActionsState();
-}
-
-class _PdfActionsState extends State<_PdfActions> {
-  bool busy = false;
-
-  Future<void> action({required bool share}) async {
-    setState(() => busy = true);
-    try {
-      final pdf = await widget.buildPdf();
-      if (!mounted) return;
-      if (share) {
-        await Printing.sharePdf(bytes: pdf, filename: widget.name);
-      } else {
-        await Printing.layoutPdf(
-          name: widget.name, format: PlanPdf.fullA4, dynamicLayout: false,
-          onLayout: (_) => pdf,
-        );
-      }
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر تجهيز ملف PDF. أعد المحاولة.')));
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    Text(widget.caption),
-    const SizedBox(height: 6),
-    Wrap(spacing: 8, runSpacing: 5, children: [
-      PaperMarginButton(margins: widget.margins, onChanged: widget.onMargins),
-      FilledButton.icon(onPressed: busy ? null : () => action(share: false),
-        icon: const Icon(Icons.print_outlined), label: const Text('طباعة A4')),
-      OutlinedButton.icon(onPressed: busy ? null : () => action(share: true),
-        icon: const Icon(Icons.picture_as_pdf_outlined), label: const Text('مشاركة PDF')),
-    ]),
-    if (busy) const LinearProgressIndicator(semanticsLabel: 'تجهيز ملف الطباعة'),
-  ]);
 }
 
 class _PaperCard extends StatelessWidget {

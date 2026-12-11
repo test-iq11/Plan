@@ -43,6 +43,17 @@ void main() {
     }
   });
 
+  test('full material export includes every topic from the selected grade in order', () {
+    for (final grade in catalog.byGrade.keys) {
+      final lessons = catalog.inGrade(grade);
+      final settings = DailySettings(catalog, {'id': lessons.last.id, 'count': 1});
+      final sheets = DailySheet.build(settings, catalog, allTopics: true);
+      expect(sheets.map((sheet) => sheet.lesson.id), lessons.map((lesson) => lesson.id));
+      expect(settings.lesson.id, lessons.last.id);
+      expect(DailySheet.build(settings, catalog), hasLength(1));
+    }
+  });
+
   test('invalid dates, intervals, and insufficient teaching days are rejected', () {
     for (final values in <Map<String, dynamic>>[
       {},
