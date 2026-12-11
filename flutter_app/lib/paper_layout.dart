@@ -7,6 +7,7 @@ import 'paper_art.dart';
 import 'plans.dart';
 
 const a4 = Size(595.28, 841.89);
+const paperFontFallback = ['KhattatiRoboto', 'KhattatiSymbols'];
 const _ink = Color(0xff222321);
 const _rules = Color(0xffb6b9b3);
 const _light = Color(0xffedf0ec);
@@ -180,7 +181,7 @@ _Band _dailyTitle(DailySheet sheet, String metadata, Color accent, {bool continu
   const top = 'الخطة اليومية لمادة الرياضيات';
   final subject = 'موضوع الدرس  /  ${sheet.lesson.title}';
   final titleHeight = _height(subject, a4.width - 24, size: 15, bold: true);
-  final details = [sheet.style.label, if (metadata.isNotEmpty) metadata].join('     ');
+  final details = [sheet.style.label, sheet.lesson.chapterName, if (metadata.isNotEmpty) metadata].join('     ');
   final detailHeight = _height(details, a4.width - 24, size: 8.8, bold: false);
   return _Band(29 + titleHeight + detailHeight, (canvas, y) {
     _fill(canvas, Rect.fromLTWH(0, y, a4.width, 3), accent);
@@ -325,10 +326,18 @@ _Band _grid(List<_Cell> cells, {Color color = _ink, Color line = _rules, double 
 }
 
 TextPainter _text(String text, double size, bool bold, Color color, TextAlign align) => TextPainter(
-  text: TextSpan(text: text, style: TextStyle(
-    fontFamily: 'NotoArabic', fontSize: size, height: 1.32,
-    color: color, fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-  )),
+  text: TextSpan(
+    text: text.replaceAllMapped(RegExp('\u2066([^\u2069]*)\u2069'), (match) =>
+      '\u2066\u202d${match[1]}\u202c\u2069'),
+    style: TextStyle(
+      fontFamily: 'NotoArabic',
+      fontFamilyFallback: paperFontFallback,
+      fontSize: size,
+      height: 1.32,
+      color: color,
+      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+    ),
+  ),
   textDirection: TextDirection.rtl,
   textAlign: align,
   textScaler: TextScaler.noScaling,

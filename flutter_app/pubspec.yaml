@@ -21,9 +21,17 @@ flutter:
     - assets/catalog.json
     - assets/daily_content.json
     - assets/Noto-LICENSE.txt
+    - assets/Roboto-OFL.txt
+    - assets/NotoSymbols-OFL.txt
   fonts:
     - family: NotoArabic
       fonts:
         - asset: assets/NotoSansArabic-Regular.ttf
         - asset: assets/NotoSansArabic-Bold.ttf
           weight: 700
+    - family: KhattatiRoboto
+      fonts:
+        - asset: assets/KhattatiRoboto.ttf
+    - family: KhattatiSymbols
+      fonts:
+        - asset: assets/KhattatiSymbols-Regular.ttf

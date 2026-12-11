@@ -18,6 +18,12 @@ void main() {
       ..addFont(rootBundle.load('assets/NotoSansArabic-Regular.ttf'))
       ..addFont(rootBundle.load('assets/NotoSansArabic-Bold.ttf'));
     await fonts.load();
+    final common = FontLoader('KhattatiRoboto')
+      ..addFont(rootBundle.load('assets/KhattatiRoboto.ttf'));
+    final symbols = FontLoader('KhattatiSymbols')
+      ..addFont(rootBundle.load('assets/KhattatiSymbols-Regular.ttf'));
+    await common.load();
+    await symbols.load();
     catalog = await Catalog.load();
   });
 

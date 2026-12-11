@@ -28,6 +28,7 @@ class KhattatiApp extends StatelessWidget {
     theme: ThemeData(
       useMaterial3: true,
       fontFamily: 'NotoArabic',
+      fontFamilyFallback: paperFontFallback,
       colorScheme: ColorScheme.fromSeed(seedColor: blue, primary: blue, surface: Colors.white),
       scaffoldBackgroundColor: background,
       inputDecorationTheme: const InputDecorationTheme(
