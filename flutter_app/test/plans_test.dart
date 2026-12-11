@@ -1,0 +1,75 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:khattati/daily_sheet.dart';
+import 'package:khattati/plan_pdf.dart';
+import 'package:khattati/plans.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late final Catalog catalog;
+  setUpAll(() async => catalog = await Catalog.load());
+
+  test('all six schedules preserve curriculum order and exclude holidays', () {
+    expect(catalog.lessons.length, 503);
+    expect(catalog.byId.length, 503);
+    expect(paperStyles.map((style) => style.id).toSet(), hasLength(16));
+    expect(paperStyles.map((style) => style.motif).toSet(), hasLength(10));
+    for (final grade in catalog.byGrade.keys) {
+      final plan = AnnualPlan.example(grade, catalog);
+      final assignments = plan.months.values.expand((m) => m).expand((w) => w.items).toList();
+      expect(assignments.map((a) => a.lesson.id), catalog.inGrade(grade).map((l) => l.id));
+      expect(assignments.map((a) => a.date).toSet(), hasLength(plan.count));
+      expect(assignments.every((a) => a.date.weekday % 7 < 5), isTrue);
+      expect(assignments.every((a) => dateKey(a.date).compareTo('2027-01-24') < 0 ||
+          dateKey(a.date).compareTo('2027-02-04') > 0), isTrue);
+    }
+  });
+
+  test('invalid dates, intervals, and insufficient teaching days are rejected', () {
+    for (final values in [
+      {},
+      {'start': '2027-02-30', 'end': '2027-03-20'},
+      {'start': '2027-04-05', 'end': '2027-04-01'},
+      {'start': '2026-10-01', 'end': '2027-04-30', 'days': []},
+      {'start': '2027-04-01', 'end': '2027-04-05'},
+      {'start': '2026-10-01', 'end': '2027-04-30', 'breaks': [
+        {'start': '2028-02-01', 'end': '2028-02-02'},
+      ]},
+    ]) {
+      expect(() => AnnualPlan.distribute(AnnualSettings(values), catalog), throwsFormatException);
+    }
+  });
+
+  test('legacy preferences round trip and daily examples differ by model', () {
+    final raw = jsonDecode('{"id":"6.1.3","date":"2026-12-08","secondDate":"2026-12-09",'
+        '"teacher":"الأستاذ علي","group":"ب","style":"mixed","count":3}') as Map<String, dynamic>;
+    final settings = DailySettings(catalog, raw);
+    expect(DailySettings(catalog, settings.toJson()).toJson(), settings.toJson());
+    final copies = DailySheet.build(settings, catalog, samples: true);
+    expect(copies.every((s) => s.lesson.id == '6.1.3'), isTrue);
+    expect(copies.map((s) => s.teaching[1].text).toSet(), hasLength(3));
+    expect(copies.first.teaching.map((e) => e.label), containsAll(['أتعلّم', 'أتأكّد', 'أتحدّث']));
+    expect(copies.first.practice.map((e) => e.label), contains('أفكّر'));
+    final batch = DailySheet.build(settings, catalog);
+    expect(batch, hasLength(3));
+    expect(batch.map((s) => s.style).toSet(), hasLength(3));
+    final end = DailySettings(catalog, {'id': catalog.inGrade(6).last.id, 'count': 6});
+    expect(DailySheet.build(end, catalog), hasLength(1));
+    for (final lesson in catalog.lessons) {
+      final settings = DailySettings(catalog, {'id': lesson.id});
+      final sheet = DailySheet(lesson, DailyStyle.explain, settings, catalog);
+      expect(sheet.warm.text, isNotEmpty);
+    }
+  });
+
+  test('daily and annual generate a real PDF without network or an Android print service', () async {
+    final settings = DailySettings(catalog, {'id': '6.1.3', 'count': 3});
+    final daily = await PlanPdf.daily(DailySheet.build(settings, catalog, samples: true));
+    final annual = await PlanPdf.annual(AnnualPlan.example(6, catalog), paperStyles.last);
+    for (final bytes in [daily, annual]) {
+      expect(ascii.decode(bytes.take(5).toList()), '%PDF-');
+      expect(bytes.length, greaterThan(10000));
+    }
+  });
+}

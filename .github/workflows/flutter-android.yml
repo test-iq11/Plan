@@ -1,0 +1,94 @@
+name: Khattati Flutter Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, flutter-android]
+    paths: ['flutter_app/**', '.github/workflows/flutter-android.yml']
+  pull_request:
+    paths: ['flutter_app/**', '.github/workflows/flutter-android.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-android:
+    name: Test Flutter and build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.5'
+          cache: true
+      - name: Analyze and test the native screens and print data
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Install Android build tools
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-$RUNNER_TEMP/android-sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          if ! command -v sdkmanager >/dev/null; then
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            archive="$RUNNER_TEMP/android-command-line-tools.zip"
+            curl --fail --location --retry 3 --output "$archive" \
+              https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+            printf '5fdcc763663eefb86a5b8879697aa6088b041e70  %s\n' "$archive" | sha1sum --check
+            unzip -q "$archive" -d "$RUNNER_TEMP/android-command-line-tools"
+            mv "$RUNNER_TEMP/android-command-line-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          fi
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          set -o pipefail
+          sdkmanager "platforms;android-36" "build-tools;35.0.1" emulator platform-tools "system-images;android-35;google_apis;x86_64"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$ANDROID_HOME" "$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          printf '%s\n' "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Build the universal Flutter release
+        working-directory: flutter_app
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk"
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk" | grep -Fx 'lib/arm64-v8a/libflutter.so'
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk" | grep -Fx 'lib/x86_64/libflutter.so'
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk" | grep -Fx 'assets/flutter_assets/assets/catalog.json'
+      - name: Install the release build offline in the Android emulator
+        run: |
+          signer="$ANDROID_HOME/build-tools/35.0.1/apksigner"
+          umask 077
+          printf '%s\n' android > "$RUNNER_TEMP/flutter-qa-password"
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/flutter-qa.p12" \
+            -alias khattati -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Khattati Flutter CI' \
+            -storepass:file "$RUNNER_TEMP/flutter-qa-password"
+          "$signer" sign --ks "$RUNNER_TEMP/flutter-qa.p12" --ks-key-alias khattati \
+            --ks-pass "file:$RUNNER_TEMP/flutter-qa-password" \
+            --out "$RUNNER_TEMP/flutter-qa.apk" "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk"
+          "$signer" verify --verbose "$RUNNER_TEMP/flutter-qa.apk"
+          image='system-images;android-35;google_apis;x86_64'
+          printf 'no\n' | avdmanager create avd --name khattati-flutter-ci --package "$image"
+          accelerator=(-accel off)
+          if [[ -c /dev/kvm ]]; then
+            sudo chmod a+rw /dev/kvm
+            accelerator=(-accel on)
+          fi
+          "$ANDROID_HOME/emulator/emulator" "${accelerator[@]}" -avd khattati-flutter-ci \
+            -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot > "$RUNNER_TEMP/flutter-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true; tail -n 50 "$RUNNER_TEMP/flutter-emulator.log"' EXIT
+          timeout 480 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell input keyevent 82
+          bash flutter_app/tool/android_smoke.sh "$RUNNER_TEMP/flutter-qa.apk"
+      - name: Keep the tested release for distribution signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: khattati-flutter-release-for-signing
+          path: ${{ runner.temp }}/Khattati-Flutter-2.3.0-unsigned.apk
+          if-no-files-found: error

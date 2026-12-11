@@ -1,0 +1,459 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'daily_sheet.dart';
+import 'paper_art.dart';
+import 'plans.dart';
+import 'preview.dart';
+
+const ink = Color(0xff192944);
+const blue = Color(0xff2348ad);
+const background = Color(0xfff1f4fa);
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const KhattatiApp());
+}
+
+class KhattatiApp extends StatelessWidget {
+  const KhattatiApp({super.key});
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'خطتي',
+    debugShowCheckedModeBanner: false,
+    locale: const Locale('ar', 'IQ'),
+    supportedLocales: const [Locale('ar', 'IQ')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    theme: ThemeData(
+      useMaterial3: true,
+      fontFamily: 'NotoArabic',
+      colorScheme: ColorScheme.fromSeed(seedColor: blue, surface: Colors.white),
+      scaffoldBackgroundColor: background,
+      inputDecorationTheme: const InputDecorationTheme(
+        filled: true, fillColor: Color(0xfff8faff),
+        border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
+      ),
+      appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: ink),
+    ),
+    home: const _Startup(),
+  );
+}
+
+class _Startup extends StatefulWidget {
+  const _Startup();
+  @override
+  State<_Startup> createState() => _StartupState();
+}
+
+class _StartupState extends State<_Startup> {
+  static Future<(Catalog, PlanStore)> load() async {
+    final catalog = await Catalog.load();
+    return (catalog, await PlanStore.load(catalog));
+  }
+  Future<(Catalog, PlanStore)> _initial = load();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _initial,
+    builder: (context, snapshot) {
+      final data = snapshot.data;
+      if (data != null) return PlanHome(catalog: data.$1, store: data.$2);
+      return Scaffold(body: Center(child: snapshot.hasError
+          ? FilledButton.icon(onPressed: () => setState(() => _initial = load()),
+              icon: const Icon(Icons.refresh), label: const Text('تعذّر فتح الخطط. أعد المحاولة'))
+          : const CircularProgressIndicator(semanticsLabel: 'فتح الخطط')));
+    },
+  );
+}
+
+class PlanHome extends StatefulWidget {
+  const PlanHome({super.key, required this.catalog, required this.store});
+  final Catalog catalog;
+  final PlanStore store;
+  @override
+  State<PlanHome> createState() => _PlanHomeState();
+}
+
+class _PlanHomeState extends State<PlanHome> {
+  int tab = 0;
+  String? annualError;
+  AnnualPlan? annualReport;
+  bool saveNotice = false;
+  final scroll = ScrollController();
+  final lessonKey = GlobalKey();
+  Catalog get catalog => widget.catalog;
+  PlanStore get store => widget.store;
+  DailySettings get daily => store.daily;
+  AnnualSettings get annual => store.annual;
+
+  @override
+  void initState() {
+    super.initState();
+    if (store.generated) {
+      try {
+        annualReport = AnnualPlan.distribute(annual, catalog);
+      } on FormatException {
+        store.generated = false;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  void persist() async {
+    try {
+      await store.save();
+      saveNotice = false;
+    } catch (_) {
+      if (!mounted || saveNotice) return;
+      saveNotice = true;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر حفظ الإعدادات على الجهاز.')));
+    }
+  }
+
+  void edit(VoidCallback action, {bool resetAnnual = false}) {
+    setState(() {
+      action();
+      if (resetAnnual) {
+        annualReport = null;
+        annualError = null;
+        store.generated = false;
+      }
+    });
+    persist();
+  }
+
+  void switchTab(int value) {
+    FocusScope.of(context).unfocus();
+    setState(() => tab = value);
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
+  void dailyPreview({bool samples = false}) {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+      DailyPreview(sheets: DailySheet.build(daily, catalog, samples: samples), samples: samples),
+    ));
+  }
+
+  Future<void> annualPreview(AnnualPlan report) async {
+    FocusScope.of(context).unfocus();
+    final selection = await Navigator.of(context).push<Assignment>(MaterialPageRoute(builder: (_) => AnnualPreview(
+      plan: report,
+      initialStyle: annual.paper,
+      onStyle: (value) => edit(() => annual.paper = value),
+    )));
+    if (!mounted || selection == null) return;
+    edit(() {
+      daily.lesson = selection.lesson;
+      daily.date = selection.date;
+    });
+    switchTab(0);
+    dailyPreview();
+  }
+
+  void generate({bool sample = false}) {
+    try {
+      final report = sample ? AnnualPlan.example(annual.grade, catalog) : AnnualPlan.distribute(annual, catalog);
+      setState(() {
+        annualError = null;
+        if (!sample) {
+          annualReport = report;
+          store.generated = true;
+        }
+      });
+      if (!sample) persist();
+      annualPreview(report);
+    } on FormatException catch (err) {
+      FocusScope.of(context).unfocus();
+      setState(() => annualError = err.message.toString());
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(annualError!)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      toolbarHeight: 70,
+      title: const Row(children: [
+        DecoratedBox(
+          decoration: BoxDecoration(color: blue, borderRadius: BorderRadius.all(Radius.circular(13))),
+          child: Padding(padding: EdgeInsets.all(9), child: Icon(Icons.menu_book_rounded, color: Colors.white, size: 25)),
+        ),
+        SizedBox(width: 10),
+        Text('خطتي', style: TextStyle(fontWeight: FontWeight.w700)),
+      ]),
+    ),
+    body: SingleChildScrollView(
+      controller: scroll,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 26),
+      child: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 700),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _HeroBanner(annual: tab == 1),
+          const SizedBox(height: 16),
+          if (tab == 0) dailyForm() else annualForm(),
+        ]),
+      )),
+    ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: tab, onDestinationSelected: switchTab,
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'الخطة اليومية'),
+        NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'الخطة السنوية'),
+      ],
+    ),
+  );
+
+  Widget dailyForm() {
+    final lesson = daily.lesson;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      FormCard(title: 'الصف والدرس', icon: Icons.school_outlined, children: [
+        gradePicker(lesson.grade, (grade) => edit(() => daily.lesson =
+            catalog.defaultLesson(grade, catalog.chapters(grade).keys.first))),
+        select<int>('الفصل', lesson.chapter, catalog.chapters(lesson.grade),
+            (chapter) => edit(() => daily.lesson = catalog.defaultLesson(lesson.grade, chapter))),
+        select<String>('موضوع الدرس', lesson.id, {
+          for (final item in catalog.inChapter(lesson.grade, lesson.chapter))
+            item.id: item.kind == 'درس' ? item.title : '${item.title} · ${item.kind}',
+        }, (value) => edit(() => daily.lesson = catalog.byId[value]!)),
+      ]),
+      const SizedBox(height: 12),
+      FormCard(title: 'بيانات الحصتين', icon: Icons.edit_calendar_outlined, children: [
+        WrapFields(children: [
+          DateField(label: 'تاريخ الحصة الأولى', value: daily.date, onChanged: (value) {
+            if (value != null) edit(() => daily.date = value);
+          }),
+          DateField(label: 'تاريخ الحصة الثانية', value: daily.secondDate, clearable: true,
+              onChanged: (value) => edit(() => daily.secondDate = value)),
+        ]),
+        WrapFields(children: [
+          textField('اسم المعلم', daily.teacher, 80, (value) { daily.teacher = value; persist(); }),
+          textField('الشعبة', daily.group, 40, (value) { daily.group = value; persist(); }),
+        ]),
+      ]),
+      const SizedBox(height: 12),
+      FormCard(title: 'الأوراق', icon: Icons.layers_outlined, children: [
+        select<String>('نموذج الورقة', daily.style?.name ?? 'mixed',
+            {'mixed': 'نماذج متنوعة', for (final s in DailyStyle.values) s.name: s.label},
+            (value) => edit(() => daily.style = DailyStyle.values.where((s) => s.name == value).firstOrNull)),
+        select<int>('عدد أوراق الدروس', daily.count, {for (final n in [1, 3, 6]) n: number(n)},
+            (value) => edit(() => daily.count = value)),
+        Wrap(spacing: 10, runSpacing: 8, children: [
+          FilledButton.icon(key: const Key('daily-preview'), onPressed: dailyPreview,
+              icon: const Icon(Icons.description_outlined), label: const Text('معاينة الأوراق')),
+          OutlinedButton.icon(onPressed: () => dailyPreview(samples: true),
+              icon: const Icon(Icons.layers_outlined), label: const Text('عرض النماذج الثلاثة')),
+        ]),
+      ]),
+    ]);
+  }
+
+  Widget annualForm() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    FormCard(title: 'العام الدراسي', icon: Icons.date_range_outlined, children: [
+      gradePicker(annual.grade, (value) => edit(() => annual.grade = value, resetAnnual: true)),
+      WrapFields(children: [
+        DateField(label: 'بداية الدوام', value: annual.start, clearable: true,
+            onChanged: (value) => edit(() => annual.start = value, resetAnnual: true)),
+        DateField(label: 'نهاية الدوام', value: annual.end, clearable: true,
+            onChanged: (value) => edit(() => annual.end = value, resetAnnual: true)),
+      ]),
+      const Text('أيام تدريس الرياضيات', style: TextStyle(fontWeight: FontWeight.w700)),
+      Wrap(spacing: 6, runSpacing: 3, children: [
+        for (final (i, label) in weekdays.indexed)
+          FilterChip(label: Text(label), selected: annual.days.contains(i), onSelected: (selected) =>
+            edit(() { if (selected) { annual.days.add(i); } else { annual.days.remove(i); } }, resetAnnual: true)),
+      ]),
+    ]),
+    const SizedBox(height: 12),
+    FormCard(title: 'العطل وفترات الامتحانات', icon: Icons.event_busy_outlined, children: [
+      for (final period in annual.breaks) Container(
+        key: ObjectKey(period),
+        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(14)),
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          textField('اسم الفترة', period.name, 60, (value) => edit(() => period.name = value, resetAnnual: true)),
+          const SizedBox(height: 10),
+          WrapFields(children: [
+            DateField(label: 'من', value: period.start, clearable: true,
+                onChanged: (value) => edit(() => period.start = value, resetAnnual: true)),
+            DateField(label: 'إلى', value: period.end, clearable: true,
+                onChanged: (value) => edit(() => period.end = value, resetAnnual: true)),
+          ]),
+          Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(
+            onPressed: () => edit(() => annual.breaks.remove(period), resetAnnual: true),
+            icon: const Icon(Icons.delete_outline), label: const Text('حذف الفترة'),
+          )),
+        ]),
+      ),
+      OutlinedButton.icon(onPressed: annual.breaks.length < 40
+          ? () => edit(() => annual.breaks.add(SchoolBreak()), resetAnnual: true) : null,
+        icon: const Icon(Icons.add), label: Text(annual.breaks.length < 40 ? 'إضافة فترة' : 'الحد الأقصى ٤٠ فترة')),
+    ]),
+    const SizedBox(height: 12),
+    FormCard(title: 'الورقة والتوزيع', icon: Icons.assignment_outlined, children: [
+      stylePicker(context, annual.paper, (value) => edit(() => annual.paper = value)),
+      if (annualError != null) Text(annualError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      Wrap(spacing: 10, runSpacing: 8, children: [
+        FilledButton.icon(onPressed: generate, key: const Key('annual-generate'),
+            icon: const Icon(Icons.calendar_month_outlined), label: const Text('توزيع الخطة')),
+        OutlinedButton.icon(onPressed: () => generate(sample: true), key: const Key('annual-sample'),
+            icon: const Icon(Icons.layers_outlined), label: const Text('عرض مثال')),
+        if (annualReport case final report?) OutlinedButton.icon(onPressed: () => annualPreview(report),
+            icon: const Icon(Icons.description_outlined), label: const Text('معاينة الخطة المحفوظة')),
+      ]),
+    ]),
+  ]);
+}
+
+Widget gradePicker(int grade, ValueChanged<int> changed) =>
+    select('الصف', grade, {for (var g = 1; g <= 6; g++) g: gradeName(g)}, changed);
+
+Widget select<T>(String label, T value, Map<T, String> values, ValueChanged<T> changed) =>
+  InputDecorator(
+    decoration: InputDecoration(labelText: label, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3)),
+    child: DropdownButtonHideUnderline(child: DropdownButton<T>(
+      value: value, isExpanded: true, itemHeight: null, menuMaxHeight: 430,
+      onChanged: (value) { if (value != null) changed(value); },
+      selectedItemBuilder: (context) => [for (final text in values.values)
+        Align(alignment: AlignmentDirectional.centerStart, child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis))],
+      items: [for (final item in values.entries) DropdownMenuItem(
+        value: item.key, child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(item.value)),
+      )],
+    )),
+  );
+
+Widget textField(String label, String initial, int max, ValueChanged<String> onChanged) =>
+  TextFormField(initialValue: initial, maxLength: max, onChanged: onChanged,
+    decoration: InputDecoration(labelText: label, counterText: ''));
+
+class DateField extends StatelessWidget {
+  const DateField({super.key, required this.label, required this.value, required this.onChanged, this.clearable = false});
+  final String label;
+  final DateTime? value;
+  final ValueChanged<DateTime?> onChanged;
+  final bool clearable;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Expanded(child: OutlinedButton(
+      style: OutlinedButton.styleFrom(alignment: AlignmentDirectional.centerStart,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+      onPressed: () async {
+        final date = value;
+        final initial = date != null && date.year >= 1900 && date.year <= 2199
+            ? DateTime(date.year, date.month, date.day) : DateTime.now();
+        final selected = await showDatePicker(context: context,
+          initialDate: initial,
+          firstDate: DateTime(1900), lastDate: DateTime(2199, 12, 31));
+        if (selected != null && context.mounted) {
+          onChanged(DateTime.utc(selected.year, selected.month, selected.day));
+        }
+      },
+      child: Row(children: [
+        const Icon(Icons.calendar_today_outlined, size: 19),
+        const SizedBox(width: 8),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(value == null ? 'اختيار التاريخ' : fullDate(value!)),
+        ])),
+      ]),
+    )),
+    if (clearable && value != null)
+      IconButton(onPressed: () => onChanged(null), tooltip: 'مسح $label', icon: const Icon(Icons.close)),
+  ]);
+}
+
+class WrapFields extends StatelessWidget {
+  const WrapFields({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, bounds) {
+    final width = bounds.maxWidth;
+    final columns = width >= 515 ? 2 : 1;
+    return Wrap(spacing: 10, runSpacing: 10, children: [
+      for (final field in children) SizedBox(width: (width - (columns - 1) * 10) / columns, child: field),
+    ]);
+  });
+}
+
+class FormCard extends StatelessWidget {
+  const FormCard({super.key, required this.title, required this.icon, required this.children});
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero, elevation: 0, color: Colors.white,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Color(0xffdbe2f1))),
+    child: Padding(padding: const EdgeInsets.all(16), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [Icon(icon, color: blue), const SizedBox(width: 9),
+          Expanded(child: Text(title, style: const TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 16)))]),
+        for (final child in children) ...[const SizedBox(height: 12), child],
+      ],
+    )),
+  );
+}
+
+Widget stylePicker(BuildContext context, PaperStyle style, ValueChanged<PaperStyle> changed) => OutlinedButton(
+  style: OutlinedButton.styleFrom(
+    alignment: AlignmentDirectional.centerStart, padding: const EdgeInsets.all(12),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+  onPressed: () async {
+    final result = await showModalBottomSheet<PaperStyle>(context: context, useSafeArea: true,
+      showDragHandle: true, isScrollControlled: true, builder: (context) =>
+        FractionallySizedBox(heightFactor: .79, child: Column(children: [
+          const Text('تصاميم الورقة السنوية', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
+          Expanded(child: ListView.builder(padding: const EdgeInsets.all(12), itemCount: paperStyles.length,
+            itemBuilder: (context, index) {
+              final option = paperStyles[index];
+              return ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                title: Text(option.name),
+                leading: ClipRRect(borderRadius: BorderRadius.circular(6), child: CustomPaint(
+                  size: const Size(75, 23), painter: PaperArt(option))),
+                trailing: option == style ? const Icon(Icons.check_circle, color: blue) : null,
+                onTap: () => Navigator.pop(context, option));
+            },
+          )),
+        ])));
+    if (result != null && context.mounted) changed(result);
+  },
+  child: Row(children: [
+    ClipRRect(borderRadius: BorderRadius.circular(6), child: CustomPaint(size: const Size(67, 26), painter: PaperArt(style))),
+    const SizedBox(width: 10),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('تصميم الورقة', style: TextStyle(fontWeight: FontWeight.w700)), Text(style.name),
+    ])),
+    const Icon(Icons.keyboard_arrow_down),
+  ]),
+);
+
+class _HeroBanner extends StatelessWidget {
+  const _HeroBanner({required this.annual});
+  final bool annual;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(colors: [Color(0xff203f95), Color(0xff142753)],
+        begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Padding(padding: const EdgeInsets.all(20), child: Row(children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('الرياضيات · المرحلة الابتدائية', style: TextStyle(color: Color(0xffd5e3ff), fontSize: 12)),
+        Text(annual ? 'الخطة السنوية' : 'الخطة اليومية',
+          style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w700)),
+      ])),
+      const SizedBox(width: 8),
+      Icon(annual ? Icons.calendar_view_month : Icons.auto_stories_outlined, color: const Color(0xffd5e3ff), size: 36),
+    ])),
+  );
+}

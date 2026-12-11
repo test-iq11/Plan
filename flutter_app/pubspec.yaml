@@ -1,0 +1,28 @@
+name: khattati
+description: خطط تدريس الرياضيات للصفوف الابتدائية
+publish_to: none
+version: 2.3.0+3
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  pdf: 3.11.3
+  printing: 5.14.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/catalog.json
+    - assets/daily_content.json
+    - assets/Noto-LICENSE.txt
+  fonts:
+    - family: NotoArabic
+      fonts:
+        - asset: assets/NotoSansArabic-Regular.ttf
+        - asset: assets/NotoSansArabic-Bold.ttf
+          weight: 700
