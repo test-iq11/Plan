@@ -3,7 +3,7 @@ name: Khattati Flutter Android
 on:
   workflow_dispatch:
   push:
-    branches: [main, flutter-android]
+    branches: [main, flutter-android, flutter-rtl-print]
     paths: ['flutter_app/**', '.github/workflows/flutter-android.yml']
   pull_request:
     paths: ['flutter_app/**', '.github/workflows/flutter-android.yml']
@@ -31,7 +31,13 @@ jobs:
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos
-          flutter test
+          KHATTATI_PRINT_PROOFS="$RUNNER_TEMP/khattati-print-proofs" flutter test
+      - name: Keep the A4 print proofs
+        uses: actions/upload-artifact@v4
+        with:
+          name: khattati-a4-print-proofs
+          path: ${{ runner.temp }}/khattati-print-proofs
+          if-no-files-found: error
       - name: Install Android build tools
         run: |
           export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
@@ -56,15 +62,15 @@ jobs:
         working-directory: flutter_app
         run: |
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk"
-          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk" | grep -Fx 'lib/arm64-v8a/libflutter.so'
-          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk" | grep -Fx 'lib/x86_64/libflutter.so'
-          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk" | grep -Fx 'assets/flutter_assets/assets/catalog.json'
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/Khattati-Flutter-2.3.1-unsigned.apk"
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.1-unsigned.apk" | grep -Fx 'lib/arm64-v8a/libflutter.so'
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.1-unsigned.apk" | grep -Fx 'lib/x86_64/libflutter.so'
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.1-unsigned.apk" | grep -Fx 'assets/flutter_assets/assets/catalog.json'
       - name: Keep the compiled release for distribution signing
         uses: actions/upload-artifact@v4
         with:
           name: khattati-flutter-release-for-signing
-          path: ${{ runner.temp }}/Khattati-Flutter-2.3.0-unsigned.apk
+          path: ${{ runner.temp }}/Khattati-Flutter-2.3.1-unsigned.apk
           if-no-files-found: error
       - name: Install the release build offline in the Android emulator
         run: |
@@ -76,7 +82,7 @@ jobs:
             -storepass:file "$RUNNER_TEMP/flutter-qa-password"
           "$signer" sign --ks "$RUNNER_TEMP/flutter-qa.p12" --ks-key-alias khattati \
             --ks-pass "file:$RUNNER_TEMP/flutter-qa-password" \
-            --out "$RUNNER_TEMP/flutter-qa.apk" "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk"
+            --out "$RUNNER_TEMP/flutter-qa.apk" "$RUNNER_TEMP/Khattati-Flutter-2.3.1-unsigned.apk"
           "$signer" verify --verbose "$RUNNER_TEMP/flutter-qa.apk"
           image='system-images;android-35;google_apis;x86_64'
           export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"

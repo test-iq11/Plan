@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'daily_sheet.dart';
-import 'paper_art.dart';
+import 'paper_gallery.dart';
+import 'paper_layout.dart';
 import 'plans.dart';
 import 'preview.dart';
 
-const ink = Color(0xff192944);
-const blue = Color(0xff2348ad);
-const background = Color(0xfff1f4fa);
+const ink = Color(0xff152643);
+const blue = Color(0xff294ec6);
+const background = Color(0xfff5f7fc);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,11 +28,11 @@ class KhattatiApp extends StatelessWidget {
     theme: ThemeData(
       useMaterial3: true,
       fontFamily: 'NotoArabic',
-      colorScheme: ColorScheme.fromSeed(seedColor: blue, surface: Colors.white),
+      colorScheme: ColorScheme.fromSeed(seedColor: blue, primary: blue, surface: Colors.white),
       scaffoldBackgroundColor: background,
       inputDecorationTheme: const InputDecorationTheme(
-        filled: true, fillColor: Color(0xfff8faff),
-        border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14))),
+        filled: true, fillColor: Color(0xfffbfcff),
+        border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(8))),
       ),
       appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: ink),
     ),
@@ -80,7 +81,6 @@ class _PlanHomeState extends State<PlanHome> {
   AnnualPlan? annualReport;
   bool saveNotice = false;
   final scroll = ScrollController();
-  final lessonKey = GlobalKey();
   Catalog get catalog => widget.catalog;
   PlanStore get store => widget.store;
   DailySettings get daily => store.daily;
@@ -178,42 +178,82 @@ class _PlanHomeState extends State<PlanHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      toolbarHeight: 70,
+      toolbarHeight: 54,
+      shape: const Border(bottom: BorderSide(color: Color(0xffdee5f0))),
       title: const Row(children: [
         DecoratedBox(
           decoration: BoxDecoration(color: Color(0xff294ec6), borderRadius: BorderRadius.all(Radius.circular(13))),
-          child: Padding(padding: EdgeInsets.all(9), child: CustomPaint(size: Size(25, 25), painter: _BrandBook())),
+          child: Padding(padding: EdgeInsets.all(7), child: CustomPaint(size: Size(21, 21), painter: _BrandBook())),
         ),
         SizedBox(width: 10),
         Text('خطتي', style: TextStyle(fontWeight: FontWeight.w700)),
       ]),
     ),
+
     body: SingleChildScrollView(
       controller: scroll,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 26),
+      padding: const EdgeInsets.fromLTRB(11, 11, 11, 24),
       child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 700),
+        constraints: const BoxConstraints(maxWidth: 1200),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _HeroBanner(annual: tab == 1),
-          const SizedBox(height: 16),
-          if (tab == 0) dailyForm() else annualForm(),
+          const SizedBox(height: 11),
+          LayoutBuilder(builder: (context, bounds) {
+            final form = tab == 0 ? dailyForm() : annualForm();
+            final paper = documentTeaser();
+            if (bounds.maxWidth >= 760) {
+              return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 300, child: form),
+                const SizedBox(width: 14),
+                Expanded(child: paper),
+              ]);
+            }
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              form, const SizedBox(height: 11), paper,
+            ]);
+          }),
         ]),
       )),
     ),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: tab, onDestinationSelected: switchTab,
-      destinations: const [
-        NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'الخطة اليومية'),
-        NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'الخطة السنوية'),
-      ],
+    bottomNavigationBar: DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white, border: Border(top: BorderSide(color: Color(0xffdee5f0))),
+      ),
+      child: SafeArea(top: false, child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        child: Row(children: [
+          _PlanTab(label: 'الخطة اليومية', icon: Icons.menu_book_outlined,
+              selected: tab == 0, tap: () => switchTab(0)),
+          const SizedBox(width: 4),
+          _PlanTab(label: 'الخطة السنوية', icon: Icons.calendar_month_outlined,
+              selected: tab == 1, tap: () => switchTab(1)),
+        ]),
+      )),
     ),
   );
 
+  Widget documentTeaser() {
+    final report = annualReport;
+    final paper = tab == 0
+        ? PaperLayout.daily(DailySheet.build(daily, catalog).first).first
+        : report == null ? null : PaperLayout.annual(report, annual.paper).first;
+    if (paper == null) {
+      return const FormCard(title: 'جدول الخطة السنوية', icon: Icons.calendar_month_outlined, children: [
+        Text('حدّد تاريخَي الدوام وأيام تدريس الرياضيات ثم اضغط «توزيع الخطة».'),
+      ]);
+    }
+    return FormCard(title: 'معاينة الورقة', icon: Icons.description_outlined, children: [
+      InkWell(
+        onTap: tab == 0 ? dailyPreview : () => annualPreview(report!),
+        child: PaperThumbnail(paper: paper),
+      ),
+    ]);
+  }
+
   Widget dailyForm() {
     final lesson = daily.lesson;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      FormCard(title: 'الصف والدرس', icon: Icons.school_outlined, children: [
+    return FormCard(title: 'إعداد الورقة', icon: Icons.description_outlined, children: [
         gradePicker(lesson.grade, (grade) => edit(() => daily.lesson =
             catalog.defaultLesson(grade, catalog.chapters(grade).keys.first))),
         select<int>('الفصل', lesson.chapter, catalog.chapters(lesson.grade),
@@ -222,9 +262,7 @@ class _PlanHomeState extends State<PlanHome> {
           for (final item in catalog.inChapter(lesson.grade, lesson.chapter))
             item.id: item.kind == 'درس' ? item.title : '${item.title} · ${item.kind}',
         }, (value) => edit(() => daily.lesson = catalog.byId[value]!)),
-      ]),
-      const SizedBox(height: 12),
-      FormCard(title: 'بيانات الحصتين', icon: Icons.edit_calendar_outlined, children: [
+
         WrapFields(children: [
           DateField(label: 'تاريخ الحصة الأولى', value: daily.date, onChanged: (value) {
             if (value != null) edit(() => daily.date = value);
@@ -236,9 +274,7 @@ class _PlanHomeState extends State<PlanHome> {
           textField('اسم المعلم', daily.teacher, 80, (value) { daily.teacher = value; persist(); }),
           textField('الشعبة', daily.group, 40, (value) { daily.group = value; persist(); }),
         ]),
-      ]),
-      const SizedBox(height: 12),
-      FormCard(title: 'الأوراق', icon: Icons.layers_outlined, children: [
+
         select<String>('نموذج الورقة', daily.style?.name ?? 'mixed',
             {'mixed': 'نماذج متنوعة', for (final s in DailyStyle.values) s.name: s.label},
             (value) => edit(() => daily.style = DailyStyle.values.where((s) => s.name == value).firstOrNull)),
@@ -250,12 +286,11 @@ class _PlanHomeState extends State<PlanHome> {
           OutlinedButton.icon(onPressed: () => dailyPreview(samples: true),
               icon: const Icon(Icons.layers_outlined), label: const Text('عرض النماذج الثلاثة')),
         ]),
-      ]),
     ]);
   }
 
   Widget annualForm() => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    FormCard(title: 'العام الدراسي', icon: Icons.date_range_outlined, children: [
+    FormCard(title: 'إعداد العام الدراسي', icon: Icons.date_range_outlined, children: [
       gradePicker(annual.grade, (value) => edit(() => annual.grade = value, resetAnnual: true)),
       WrapFields(children: [
         DateField(label: 'بداية الدوام', value: annual.start, clearable: true,
@@ -376,7 +411,7 @@ class WrapFields extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, bounds) {
     final width = bounds.maxWidth;
-    final columns = width >= 515 ? 2 : 1;
+    final columns = width >= 306 ? 2 : 1;
     return Wrap(spacing: 10, runSpacing: 10, children: [
       for (final field in children) SizedBox(width: (width - (columns - 1) * 10) / columns, child: field),
     ]);
@@ -391,8 +426,8 @@ class FormCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     margin: EdgeInsets.zero, elevation: 0, color: Colors.white,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0xffdbe2f1))),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13),
+        side: const BorderSide(color: Color(0xffdee5f0))),
     child: Padding(padding: const EdgeInsets.all(16), child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [Icon(icon, color: blue), const SizedBox(width: 9),
@@ -403,59 +438,88 @@ class FormCard extends StatelessWidget {
   );
 }
 
-Widget stylePicker(BuildContext context, PaperStyle style, ValueChanged<PaperStyle> changed) => OutlinedButton(
-  style: OutlinedButton.styleFrom(
-    alignment: AlignmentDirectional.centerStart, padding: const EdgeInsets.all(12),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-  onPressed: () async {
-    final result = await showModalBottomSheet<PaperStyle>(context: context, useSafeArea: true,
-      showDragHandle: true, isScrollControlled: true, builder: (context) =>
-        FractionallySizedBox(heightFactor: .79, child: Column(children: [
-          const Text('تصاميم الورقة السنوية', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
-          Expanded(child: ListView.builder(padding: const EdgeInsets.all(12), itemCount: paperStyles.length,
-            itemBuilder: (context, index) {
-              final option = paperStyles[index];
-              return ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                title: Text(option.name),
-                leading: ClipRRect(borderRadius: BorderRadius.circular(6), child: CustomPaint(
-                  size: const Size(75, 23), painter: PaperArt(option))),
-                trailing: option == style ? const Icon(Icons.check_circle, color: blue) : null,
-                onTap: () => Navigator.pop(context, option));
-            },
-          )),
-        ])));
-    if (result != null && context.mounted) changed(result);
-  },
-  child: Row(children: [
-    ClipRRect(borderRadius: BorderRadius.circular(6), child: CustomPaint(size: const Size(67, 26), painter: PaperArt(style))),
-    const SizedBox(width: 10),
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('تصميم الورقة', style: TextStyle(fontWeight: FontWeight.w700)), Text(style.name),
-    ])),
-    const Icon(Icons.keyboard_arrow_down),
-  ]),
-);
+
+class _PlanTab extends StatelessWidget {
+  const _PlanTab({required this.label, required this.icon, required this.selected, required this.tap});
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback tap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Semantics(selected: selected, child: Material(
+      color: selected ? const Color(0xffeaf0ff) : Colors.white,
+      borderRadius: BorderRadius.circular(9),
+      child: InkWell(
+        onTap: tap, borderRadius: BorderRadius.circular(9),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 19, color: selected ? blue : ink),
+            const SizedBox(width: 6),
+            Flexible(child: Text(label, style: TextStyle(
+              fontSize: 13, fontWeight: FontWeight.w700, color: selected ? blue : ink,
+            ))),
+          ]),
+        ),
+      ),
+    )),
+  );
+}
 
 class _HeroBanner extends StatelessWidget {
   const _HeroBanner({required this.annual});
   final bool annual;
+
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(colors: [Color(0xff203f95), Color(0xff142753)],
-        begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd),
-      borderRadius: BorderRadius.circular(24),
-    ),
-    child: Padding(padding: const EdgeInsets.all(20), child: Row(children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('الرياضيات · المرحلة الابتدائية', style: TextStyle(color: Color(0xffd5e3ff), fontSize: 12)),
-        Text(annual ? 'الخطة السنوية' : 'الخطة اليومية',
-          style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w700)),
-      ])),
-      const SizedBox(width: 8),
-      Icon(annual ? Icons.calendar_view_month : Icons.auto_stories_outlined, color: const Color(0xffd5e3ff), size: 36),
-    ])),
-  );
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, limits) {
+    final wide = limits.maxWidth > 720;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(15),
+      child: ColoredBox(
+        color: const Color(0xff10244d),
+        child: Stack(children: [
+          Positioned.fill(child: Align(
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: wide ? .53 : .75,
+              heightFactor: 1,
+              child: Image.asset('assets/preview-hero.webp', fit: BoxFit.cover),
+            ),
+          )),
+          const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerRight, end: Alignment.centerLeft,
+              colors: [Color(0xff10244d), Color(0xff10244d), Color(0xcd10244d), Color(0x0010244d)],
+              stops: [0, .45, .59, .85],
+            ),
+          ))),
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: wide ? 145 : 112),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FractionallySizedBox(widthFactor: wide ? .73 : .84, child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 12, vertical: 12),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(annual ? 'الخطة السنوية' : 'الخطة اليومية',
+                      style: TextStyle(color: Colors.white, fontSize: wide ? 33 : 25, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 5),
+                    Text(
+                      annual ? 'وزّع منهج الرياضيات على أسابيع الدوام بحسب ترتيب موضوعاته.'
+                          : 'اختر الصف والدرس وشكل الورقة، ثم عاين خطتك واطبعها.',
+                      style: const TextStyle(color: Color(0xffe1ebff), fontSize: 13),
+                    ),
+                  ],
+                ),
+              )),
+            ),
+          ),
+        ]),
+      ),
+    );
+  });
 }
 
 class _BrandBook extends CustomPainter {

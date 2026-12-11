@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khattati/daily_sheet.dart';
 import 'package:khattati/plan_pdf.dart';
+import 'package:khattati/paper_layout.dart';
 import 'package:khattati/plans.dart';
 
 void main() {
@@ -65,8 +67,21 @@ void main() {
 
   test('daily and annual generate a real PDF without network or an Android print service', () async {
     final settings = DailySettings(catalog, {'id': '6.1.3', 'count': 3});
-    final daily = await PlanPdf.daily(DailySheet.build(settings, catalog, samples: true));
-    final annual = await PlanPdf.annual(AnnualPlan.example(6, catalog), paperStyles.last);
+    final sheets = DailySheet.build(settings, catalog, samples: true);
+    final first = PaperLayout.daily(sheets.first);
+    expect(first, hasLength(1));
+    expect(PlanPdf.fullA4.marginTop + PlanPdf.fullA4.marginBottom +
+        PlanPdf.fullA4.marginLeft + PlanPdf.fullA4.marginRight, 0);
+    expect(PlanPdf.fullA4.width, closeTo(a4.width, .01));
+    expect(PlanPdf.fullA4.height, closeTo(a4.height, .01));
+    final daily = await PlanPdf.daily(sheets);
+    final annual = await PlanPdf.annual(AnnualPlan.example(6, catalog), paperStyles.first);
+    final output = Platform.environment['KHATTATI_PRINT_PROOFS'];
+    if (output != null) {
+      await Directory(output).create(recursive: true);
+      await File('$output/Khattati-Daily-A4.pdf').writeAsBytes(daily);
+      await File('$output/Khattati-Annual-A4.pdf').writeAsBytes(annual);
+    }
     for (final bytes in [daily, annual]) {
       expect(ascii.decode(bytes.take(5).toList()), '%PDF-');
       expect(bytes.length, greaterThan(10000));

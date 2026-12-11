@@ -22,6 +22,8 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('daily-preview')));
     await tester.tap(find.byKey(const Key('daily-preview')));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('المحتوى'));
+    await tester.pumpAndSettle();
     final preview = find.byType(ListView);
     final firstSession = find.text('الحصة الأولى');
     await tester.scrollUntilVisible(firstSession, 250, scrollable: find.descendant(of: preview, matching: find.byType(Scrollable)));
@@ -32,6 +34,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('annual-sample')));
     await tester.tap(find.byKey(const Key('annual-sample')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الجدول'));
     await tester.pumpAndSettle();
     final sample = AnnualPlan.example(6, catalog);
     final assignment = sample.months.values.expand((m) => m).expand((w) => w.items).first;

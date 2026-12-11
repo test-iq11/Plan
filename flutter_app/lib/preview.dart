@@ -4,25 +4,62 @@ import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
 import 'daily_sheet.dart';
-import 'main.dart' show stylePicker;
-import 'paper_art.dart';
+import 'paper_gallery.dart';
+import 'paper_layout.dart';
 import 'plan_pdf.dart';
 import 'plans.dart';
 
-class DailyPreview extends StatelessWidget {
+
+class DailyPreview extends StatefulWidget {
   const DailyPreview({super.key, required this.sheets, this.samples = false});
   final List<DailySheet> sheets;
   final bool samples;
 
   @override
+  State<DailyPreview> createState() => _DailyPreviewState();
+}
+
+class _DailyPreviewState extends State<DailyPreview> {
+  bool showPaper = true;
+  late final pages = [for (final sheet in widget.sheets) ...PaperLayout.daily(sheet)];
+
+  @override
   Widget build(BuildContext context) => _PreviewScaffold(
     title: 'معاينة الخطة اليومية',
-    tools: _PdfActions(
-      name: 'Khattati-Daily.pdf',
-      buildPdf: () => PlanPdf.daily(sheets),
-      caption: samples ? 'أمثلة النماذج الثلاثة للدرس المختار' : '${number(sheets.length)} من الأوراق الجاهزة للطباعة',
+    tools: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _PaperMode(showPaper: showPaper, otherLabel: 'المحتوى',
+        onChanged: (value) => setState(() => showPaper = value)),
+      const SizedBox(height: 8),
+      _PdfActions(
+        name: 'Khattati-Daily.pdf',
+        buildPdf: () => PlanPdf.daily(widget.sheets),
+        caption: widget.samples
+            ? 'أمثلة النماذج الثلاثة للدرس المختار'
+            : '${number(widget.sheets.length)} من الأوراق الجاهزة للطباعة',
+      ),
+    ]),
+    rows: showPaper ? [for (final page in pages) PaperPageCard(paper: page)]
+        : [for (final sheet in widget.sheets) _DailyPaper(sheet: sheet)],
+  );
+}
+
+class _PaperMode extends StatelessWidget {
+  const _PaperMode({required this.showPaper, required this.otherLabel, required this.onChanged});
+  final bool showPaper;
+  final String otherLabel;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: SegmentedButton<bool>(
+      segments: [
+        const ButtonSegment(value: true, label: Text('الورقة'), icon: Icon(Icons.description_outlined)),
+        ButtonSegment(value: false, label: Text(otherLabel), icon: const Icon(Icons.view_list_outlined)),
+      ],
+      selected: {showPaper},
+      onSelectionChanged: (selection) => onChanged(selection.single),
     ),
-    rows: [for (final sheet in sheets) _DailyPaper(sheet: sheet)],
   );
 }
 
@@ -38,6 +75,7 @@ class AnnualPreview extends StatefulWidget {
 
 class _AnnualPreviewState extends State<AnnualPreview> {
   late PaperStyle style = widget.initialStyle;
+  bool showPaper = true;
   AnnualPlan get plan => widget.plan;
 
   @override
@@ -51,12 +89,16 @@ class _AnnualPreviewState extends State<AnnualPreview> {
           widget.onStyle(selection);
         }),
         const SizedBox(height: 8),
+        _PaperMode(showPaper: showPaper, otherLabel: 'الجدول',
+          onChanged: (value) => setState(() => showPaper = value)),
+        const SizedBox(height: 8),
         _PdfActions(name: 'Khattati-Annual.pdf', buildPdf: () => PlanPdf.annual(plan, style),
           caption: plan.sample ? 'مثال بتواريخ افتراضية' : 'الخطة السنوية جاهزة للطباعة'),
       ]),
-      rows: [
+      rows: showPaper
+          ? [for (final page in PaperLayout.annual(plan, style)) PaperPageCard(paper: page)]
+          : [
         _PaperCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          CustomPaint(size: const Size(double.infinity, 43), painter: PaperArt(style)),
           _Heading('الخطة السنوية لمادة الرياضيات', gradeName(plan.grade), main),
           Padding(padding: const EdgeInsets.all(14), child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -116,7 +158,8 @@ class _PreviewScaffold extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xffeef1f6),
     appBar: AppBar(title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
-    body: Align(alignment: Alignment.topCenter, child: ConstrainedBox(
+    body: Directionality(textDirection: TextDirection.rtl, child: Align(
+      alignment: Alignment.topCenter, child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 780),
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 25),
@@ -124,7 +167,7 @@ class _PreviewScaffold extends StatelessWidget {
         separatorBuilder: (_, index) => const SizedBox(height: 12),
         itemBuilder: (_, index) => index == 0 ? tools : rows[index - 1],
       ),
-    )),
+    ))),
   );
 }
 
@@ -148,7 +191,10 @@ class _PdfActionsState extends State<_PdfActions> {
       if (share) {
         await Printing.sharePdf(bytes: pdf, filename: widget.name);
       } else {
-        await Printing.layoutPdf(name: widget.name, onLayout: (_) => pdf);
+        await Printing.layoutPdf(
+          name: widget.name, format: PlanPdf.fullA4, dynamicLayout: false,
+          onLayout: (_) => pdf,
+        );
       }
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -218,7 +264,15 @@ class _DailyPaper extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Color(sheet.style.color);
     return _PaperCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _Heading(sheet.lesson.title, 'الخطة اليومية لمادة الرياضيات · ${sheet.style.label}', color),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 5),
+        child: Column(children: [
+          const Text('الخطة اليومية لمادة الرياضيات', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text(sheet.lesson.title, textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xff9b392f), fontSize: 19, fontWeight: FontWeight.w700)),
+          Text(sheet.style.label, style: TextStyle(color: color)),
+        ]),
+      ),
       Padding(padding: const EdgeInsets.all(13), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _Labels(items: sheet.metadata, color: color),
@@ -241,7 +295,7 @@ class _DailyPaper extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
     decoration: BoxDecoration(
       border: BorderDirectional(start: BorderSide(width: 3, color: color)),
-      color: color.withValues(alpha: .09),
+      color: const Color(0xffe4f1df),
     ),
     child: Wrap(spacing: 10, children: [
       Text(title, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w700)),
@@ -262,7 +316,7 @@ class _DailyPaper extends StatelessWidget {
       borderRadius: BorderRadius.circular(8)) : null,
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(item.label, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
-      Text(item.text),
+      Text(item.text, textAlign: TextAlign.right),
     ]),
   );
 }
