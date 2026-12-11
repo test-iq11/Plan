@@ -178,7 +178,8 @@ public final class MainActivity extends Activity {
     }
 
     private static boolean isLocalPage(Uri uri) {
-        return "file".equals(uri.getScheme()) && uri.getAuthority() == null
+        String authority = uri.getAuthority();
+        return "file".equals(uri.getScheme()) && (authority == null || authority.isEmpty())
             && "/android_asset/index.html".equals(uri.getPath());
     }
 
