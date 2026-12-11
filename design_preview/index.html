@@ -183,7 +183,7 @@ dialog::backdrop{background:#10244279}
 <body>
 <header class="appbar">
   <div class="wrap">
-    <div class="brand"><span class="brand-mark" data-icon="book"></span><div><strong>خطتي</strong><small>خطط تدريس الرياضيات</small></div></div>
+    <div class="brand"><span class="brand-mark"><span data-icon="book"></span></span><div><strong>خطتي</strong><small>خطط تدريس الرياضيات</small></div></div>
     <span class="preview-mark"><span data-icon="eye"></span> معاينة التصميم</span>
   </div>
 </header>
@@ -303,7 +303,7 @@ function optionHeader(label){return '<summary>'+icon('sliders')+label+icon('chev
 function renderForm(){
  const s=settings(),daily=state.mode==='daily';
  const header='<div class="panel-title">'+icon(daily?'file':'calendar')+'<h2>'+(daily?'إعداد ورقة الدرس':'إعداد العام الدراسي')+'</h2></div>';
- const grade=picker('grade','الصف',gradeName(s.grade),'school',!daily);
+ const grade=picker('grade','الصف',daily?'الصف '+grades[s.grade-1]:gradeName(s.grade),'school',!daily);
  let details;
  if(daily){
    details='<div class="fields">'+grade+picker('chapter','الفصل',chaptersFor(s.grade).find(q=>q[0]===s.chapter)[1],'layers')+

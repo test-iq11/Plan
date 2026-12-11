@@ -40,7 +40,7 @@ jobs:
           exit "$result"
       - name: Publish the preview HTML file
         run: |
-          tag=khattati-controls-preview-r1
+          tag=khattati-controls-preview-r2
           gh release create "$tag" "$RUNNER_TEMP/khattati-preview/Khattati-Design-Preview.html" \
             --target "$GITHUB_SHA" --prerelease --title 'خطتي | معاينة القوائم وأدوات الورقة' \
             --notes 'ملف HTML تفاعلي للمراجعة قبل بناء التطبيق. افتح الملف بعد تنزيله لتجربة التصميم على الجوال.'
