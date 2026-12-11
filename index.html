@@ -85,19 +85,9 @@ legend{font-size:.85rem;font-weight:700}
 .paper-meta div{display:flex;gap:5px;align-items:baseline}
 .paper-meta dt{font-weight:700}
 .paper-meta dd{margin:0}
-.paper-block{padding:7px 0;break-inside:avoid}
-.paper-block p{white-space:pre-line}
-.paper-block h3{margin-bottom:3px}
-.paper-block p+p{margin-top:4px}
+
 .paper-example{background:var(--tint);border-inline-start:3px solid var(--accent);padding:8px 10px;margin:7px 0;border-radius:7px}
-.paper-explore .paper-head{border-color:#127461}
-.paper-explore .paper-example{background:#eaf5f0;border-color:#127461}
-.paper-explore .paper-grid{grid-template-columns:repeat(2,minmax(0,1fr));display:grid;gap:9px}
-.paper-explore .paper-grid .paper-block{border:1px solid #cfe3d9;border-radius:8px;padding:8px}
-.paper-verify .paper-head{border-color:#95600d}
-.paper-verify .paper-example{background:#fff4dc;border-color:#a66b10}
-.paper-verify .paper-block:not(.paper-example){border-bottom:1px solid var(--line)}
-.paper-verify .paper-block:not(.paper-example) h3{color:#6a430c}
+
 .sheet-tag{background:var(--tint);color:var(--accent);font-weight:700;font-size:.76rem;border-radius:7px;padding:1px 7px;display:inline-block;margin-bottom:3px}
 .paper-explore .sheet-tag{background:#eaf5f0;color:#14614f}
 .paper-verify .sheet-tag{background:#fff4dc;color:#704806}
@@ -117,10 +107,96 @@ legend{font-size:.85rem;font-weight:700}
 .paper-group{display:grid;gap:12px}
 @media(max-width:1060px){:root{--side:185px}.main,.topbar{padding-inline:17px}.workspace{grid-template-columns:minmax(205px,255px) minmax(0,1fr)}}
 @media(max-width:790px){.sidebar{display:none}.frame{margin:0}.mobile-brand{display:flex;gap:7px;align-items:center;font-weight:700;color:var(--ink)}.mobile-brand .brand-mark{width:35px;height:35px}.mobile-brand .icon{width:20px;height:20px}.topbar{height:54px;padding-inline:12px}.mobile-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;position:fixed;z-index:5;inset:auto 0 0;background:#fff;border-top:1px solid var(--line);padding:4px 7px calc(4px + env(safe-area-inset-bottom))}.mobile-nav a{min-height:48px;justify-content:center;font-size:.82rem}.main{padding:11px 11px calc(74px + env(safe-area-inset-bottom))}.hero{min-height:112px;margin-bottom:11px}.hero>div{padding:12px;max-width:84%}.hero::before{background-size:auto,75% auto}.hero h1{font-size:1.64rem}.hero p{font-size:.78rem}.workspace{grid-template-columns:1fr;gap:10px}.panel{padding:11px}.paper{padding:12px}}
-@media(max-width:420px){.paper-explore .paper-grid{grid-template-columns:1fr}.schedule{font-size:.77rem}.schedule :is(td,th){padding:4px}.schedule .month,.schedule .week{width:auto}.paper-head h2{font-size:1.18rem}.paper-meta{font-size:.77rem}.duo{gap:6px}}
+@media(max-width:420px){.schedule{font-size:.77rem}.schedule :is(td,th){padding:4px}.schedule .month,.schedule .week{width:auto}.paper-head h2{font-size:1.18rem}.paper-meta{font-size:.77rem}.duo{gap:6px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @page{size:A4;margin:12mm}
-@media print{body{background:#fff;color:#16233d;font-size:11pt}.no-print,.sidebar,.mobile-nav,.topbar,.hero,.skip,.toast{display:none!important}.frame,.main{margin:0;padding:0;max-width:none}.workspace,.paper-group{display:block}.paper{border:0;padding:0}.paper-head h2{font-size:17pt}.paper-daily:not(:last-child){break-after:page}.paper-example,.schedule thead th,.sheet-tag{print-color-adjust:exact;-webkit-print-color-adjust:exact}.paper-block p{line-height:1.6}.paper-explore .paper-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.schedule thead{display:table-header-group}.schedule tr{break-inside:avoid}.schedule{font-size:10pt}.schedule .lesson-link{color:var(--ink);text-decoration:none}}
+@media print{body{background:#fff;color:#16233d;font-size:11pt}.no-print,.sidebar,.mobile-nav,.topbar,.hero,.skip,.toast{display:none!important}.frame,.main{margin:0;padding:0;max-width:none}.workspace,.paper-group{display:block}.paper{border:0;padding:0}.paper-head h2{font-size:17pt}.paper-daily:not(:last-child){break-after:page}.paper-example,.schedule thead th,.sheet-tag{print-color-adjust:exact;-webkit-print-color-adjust:exact}.schedule thead{display:table-header-group}.schedule tr{break-inside:avoid}.schedule{font-size:10pt}.schedule .lesson-link{color:var(--ink);text-decoration:none}}
+.paper-daily{--daily-ink:#294884;--daily-line:#cfdaee;--daily-tint:#eaf0ff}
+.paper-daily.paper-explore{--daily-ink:#1b6354;--daily-line:#c6ded5;--daily-tint:#eaf5f0}
+.paper-daily.paper-verify{--daily-ink:#6d4619;--daily-line:#e3d0b3;--daily-tint:#fff4dc}
+.paper-daily .paper-head{border-color:var(--daily-ink);margin-bottom:10px}
+.paper-daily .paper-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--daily-line);border:1px solid var(--daily-line);border-radius:7px;overflow:hidden}
+.paper-daily .paper-meta div{background:#fff;padding:2px 6px;overflow-wrap:anywhere}
+.paper-daily .paper-meta dt{white-space:nowrap}
+.daily-foundations{margin:0 0 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--daily-line);border:1px solid var(--daily-line);border-radius:7px;overflow:hidden}
+.daily-foundations .daily-step{display:block;background:var(--daily-tint);padding:3px 7px;border:0;font-size:.86rem}
+.paper-daily :is(dt,h3){font-weight:700;color:var(--daily-ink)}
+.paper-daily dd{margin:0;white-space:pre-line}
+.daily-session{margin-block:10px 0;min-width:0}
+.daily-session>header{display:flex;align-items:center;justify-content:space-between;gap:4px 9px;flex-wrap:wrap;background:var(--daily-ink);color:#fff;padding:3px 8px;border-radius:6px 6px 0 0;break-after:avoid}
+.daily-session>header h3{color:inherit;line-height:1.55}
+.daily-session>header small{font-size:.76rem}
+.daily-phase{background:var(--daily-tint);color:var(--daily-ink);font-size:.8rem;font-weight:700;padding:2px 7px;break-after:avoid}
+.daily-steps{margin:0}
+.formula{direction:ltr;unicode-bidi:isolate-override;display:inline-block;white-space:nowrap}
+.daily-steps .daily-step{display:grid;grid-template-columns:minmax(88px,auto) 1fr;gap:5px 8px;border-bottom:1px solid var(--daily-line);align-items:baseline;padding:3px 5px;font-size:.87rem;break-inside:avoid}
+.daily-steps .daily-step dt{min-width:100px}
+.daily-steps .paper-example{border-inline-start-color:var(--daily-ink);background:var(--daily-tint);padding:3px 9px;margin:4px 0;break-inside:avoid;font-size:.86rem;display:grid;grid-template-columns:minmax(100px,auto) 1fr;gap:5px 8px;align-items:baseline}
+.daily-steps .paper-example dt{min-width:100px}
+.paper-annual{--annual-white:#fffdfa;background:var(--annual-white);border-color:var(--annual-line)}
+.paper-annual .annual-cover{position:relative;isolation:isolate;min-height:93px;margin-bottom:10px;padding:12px 14px 10px;text-align:center;color:var(--annual-main);overflow:hidden;border-bottom:2px solid var(--annual-accent)}
+.annual-cover:before,.annual-cover:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.annual-cover h2{color:inherit;line-height:1.45;font-size:1.37rem}
+.annual-cover p{color:inherit;margin:0;font-size:.86rem}
+.annual-design-tag{display:inline-block;font-size:.7rem;font-weight:700;margin-bottom:2px}
+.paper-annual .annual-info{color:var(--annual-main)}
+.paper-annual .paper-meta{margin:0 0 8px;background:var(--annual-light);padding:4px 7px;border:1px solid var(--annual-line);border-radius:6px}
+.paper-annual .schedule{color:#332a2f}
+.paper-annual .schedule thead th{background:var(--annual-main);color:white;border-color:var(--annual-main)}
+.paper-annual .schedule :is(td,th){border-color:var(--annual-line)}
+.paper-annual .schedule tbody+tbody tr:first-child>*{border-top-color:var(--annual-accent)}
+.paper-annual .schedule td.month{background:var(--annual-fill);color:var(--annual-deep)}
+.paper-annual .schedule tbody tr:nth-child(even) td:not(.month){background:var(--annual-light)}
+.paper-annual .schedule .lesson-link{color:var(--annual-main)}
+.annual-facets .annual-cover,.annual-diamond .annual-cover{color:#fff9f8;background:var(--annual-main)}
+.annual-facets .annual-cover:before{inset:0;background:var(--annual-deep);clip-path:polygon(0 0,54% 0,35% 64%,0 82%)}
+.annual-facets .annual-cover:after{inset:0;background:var(--annual-accent);opacity:.82;clip-path:polygon(0 85%,28% 100%,0 100%,73% 90%,100% 97%,100% 100%,27% 100%)}
+.annual-frame .annual-cover{border:4px double var(--annual-accent);background:var(--annual-light)}
+.annual-rail .annual-cover{border-inline-start:13px solid var(--annual-main);background:var(--annual-light);text-align:start}
+.annual-rail .annual-cover:before{inset:9px auto 9px 12px;width:3px;background:var(--annual-accent)}
+.annual-arch .annual-cover{background:var(--annual-light);text-align:start}
+.annual-arch .annual-cover:before{inset:-60px auto auto -42px;width:180px;height:145px;background:var(--annual-fill);border-radius:50%;border:2px solid var(--annual-accent)}
+.annual-diamond .annual-cover:before{width:26px;height:26px;top:24px;left:10%;border:1px solid var(--annual-accent);transform:rotate(45deg)}
+.annual-diamond .annual-cover:after{width:26px;height:26px;top:24px;right:10%;border:1px solid var(--annual-accent);transform:rotate(45deg)}
+.annual-bands .annual-cover{border-top:4px double var(--annual-accent);background:var(--annual-light);text-align:start}
+.annual-bands .schedule tbody:nth-of-type(odd) td.month{background:var(--annual-main);color:#fff}
+.annual-crest .annual-cover{border-top:5px solid var(--annual-main);padding-top:28px;background:var(--annual-light)}
+.annual-crest .annual-cover:before{top:5px;left:calc(50% - 9px);width:16px;height:16px;border-radius:50%;border:1px solid var(--annual-main);background:var(--annual-fill)}
+.annual-crest .annual-cover:after{top:11px;left:calc(50% - 3px);width:5px;height:5px;transform:rotate(45deg);background:var(--annual-accent)}
+.annual-formal .annual-cover{border:1px solid var(--annual-line);border-block-start:5px solid var(--annual-accent);text-align:start}
+.annual-formal .schedule thead th{background:var(--annual-fill);color:var(--annual-deep);border-color:var(--annual-line)}
+.annual-diagonal .annual-cover{background:var(--annual-light);text-align:start}
+.annual-diagonal .annual-cover:before{inset:0 auto 0 0;width:104px;background:var(--annual-main);clip-path:polygon(0 0,100% 0,0 100%)}
+.annual-diagonal .annual-cover:after{inset:0 auto 0 0;width:110px;background:var(--annual-accent);clip-path:polygon(93% 0,100% 0,4% 100%,0 100%)}
+.annual-wave .annual-cover{background:var(--annual-fill);border-radius:9px 9px 0 0;padding-bottom:15px}
+.annual-wave .annual-cover:before{inset:auto 0 -18px auto;width:76%;height:30px;background:var(--annual-accent);border-radius:50%;transform:rotate(-2deg)}
+.annual-wave .annual-cover:after{inset:auto auto -21px -4%;width:67%;height:30px;background:var(--annual-main);border-radius:50%;transform:rotate(2deg)}
+@media(max-width:560px){
+  .paper-daily .paper-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .daily-foundations .daily-step{font-size:.8rem}
+  .daily-steps .daily-step,.daily-steps .paper-example{grid-template-columns:1fr;gap:0;font-size:.85rem}
+  .annual-arch .annual-cover:before{left:-100px}
+  .annual-diagonal .annual-cover:before,.annual-diagonal .annual-cover:after{width:40px}
+  .annual-diamond .annual-cover:before,.annual-diamond .annual-cover:after{width:15px;height:15px;top:12px}
+}
+@media print{
+  .paper-daily,.paper-annual{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .paper-daily{font-size:10pt;line-height:1.49}
+  .paper-daily .paper-head{margin-bottom:4px;padding-bottom:4px}
+  .paper-daily .paper-head h2{font-size:15.5pt}
+  .paper-daily .paper-head p{line-height:1.3;margin-top:2px}
+  .paper-daily .paper-meta{margin-top:4px}
+  .paper-daily .paper-meta div{padding:1px 5px}
+  .daily-foundations{margin-bottom:5px}
+  .daily-session{margin-top:6px}
+  .daily-session>header{border-radius:3px 3px 0 0;padding:2px 7px}
+  .daily-session>header h3{font-size:10pt}
+  .daily-steps .daily-step,.daily-steps .paper-example{grid-template-columns:33mm 1fr;gap:0 7px;font-size:10.1pt;padding-block:2.3px}
+  .daily-steps .daily-step dt,.daily-steps .paper-example dt{min-width:0}
+  .daily-steps .paper-example{margin-block:2px}
+  .paper-annual .annual-cover{break-inside:avoid}
+  .paper-annual .schedule .lesson-link{color:var(--annual-deep)}
+}
 </style>
 </head>
 <body>
@@ -160,6 +236,41 @@ const templates = [
   {id:'verify',label:'حلّ وتحقّق'},
 ];
 const templateMap = new Map(templates.map(variant => [variant.id, variant]));
+const burgundy = ['#572743','#361629','#b77e66','#f0dce5','#fdf5f7','#ddbbc9'];
+const annualThemes = [
+  {id:'burgundy-facets',label:'المضلعات العنّابية',shape:'facets',colors:burgundy},
+  {id:'burgundy-frame',label:'الإطار النحاسي',shape:'frame',colors:burgundy},
+  {id:'burgundy-rail',label:'الشريط الجانبي',shape:'rail',colors:burgundy},
+  {id:'burgundy-arch',label:'القوس الوردي',shape:'arch',colors:burgundy},
+  {id:'burgundy-diamond',label:'المعينات',shape:'diamond',colors:burgundy},
+  {id:'burgundy-bands',label:'الفواصل الشهرية',shape:'bands',colors:burgundy},
+  {id:'burgundy-crest',label:'الختم الدائري',shape:'crest',colors:burgundy},
+  {id:'burgundy-formal',label:'الطابع الرسمي',shape:'formal',colors:burgundy},
+  {id:'burgundy-diagonal',label:'الخطوط المائلة',shape:'diagonal',colors:burgundy},
+  {id:'burgundy-wave',label:'الموجة السفلية',shape:'wave',colors:burgundy},
+  {id:'sapphire',label:'الأزرق الملكي والفضي',shape:'facets',colors:['#234681','#14274f','#acbed0','#e0e9f8','#f6f9ff','#c4d3e8']},
+  {id:'emerald',label:'الزمردي والنحاسي',shape:'rail',colors:['#195341','#132f2b','#b58062','#daeee4','#f3faf6','#b8d4c6']},
+  {id:'lilac',label:'البنفسجي والليلكي',shape:'arch',colors:['#583e78','#312242','#a58bc1','#ede3f7','#faf6fe','#d6c2e9']},
+  {id:'petrol',label:'البترولي والنعناعي',shape:'crest',colors:['#1c535b','#14333b','#81bfb2','#daeeeb','#f2faf8','#b9d8d1']},
+  {id:'amber',label:'العسلي والرملي',shape:'bands',colors:['#744619','#492c17','#be8953','#f7e7c9','#fff9ef','#e5cb9e']},
+  {id:'coral',label:'المرجاني والطيني',shape:'wave',colors:['#883e39','#552922','#cd9176','#f7dfd8','#fff6f2','#e4bdb0']},
+];
+const annualThemeMap = new Map(annualThemes.map(theme => [theme.id,theme]));
+function selectedAnnualTheme(id) {
+  return annualThemeMap.get(id) ?? annualThemes[0];
+}
+function annualThemeOptions(id) {
+  const labels = ['العنابي والنحاسي','ألوان إضافية'];
+  return labels.map((label,index) => {
+    const choices = annualThemes.filter(theme => theme.id.startsWith('burgundy-') === (index === 0));
+    return `<optgroup label="${label}">${choices.map(theme => option(theme.id,theme.label,id)).join('')}</optgroup>`;
+  }).join('');
+}
+function annualPaperTheme(theme) {
+  const attrs = ['main','deep','accent','fill','light','line'];
+  return theme.colors.map((color,index) => `--annual-${attrs[index]}:${color}`).join(';');
+}
+
 const nav = [
   {id:'daily',label:'الخطة اليومية',description:'اختر الصف والدرس وشكل الورقة، ثم عاين خطتك واطبعها.',glyph:'book'},
   {id:'annual',label:'الخطة السنوية',description:'وزّع منهج الرياضيات على أسابيع الدوام بحسب ترتيب موضوعاته.',glyph:'calendar'},
@@ -179,10 +290,10 @@ const gradeName = grade => 'الصف ' + grades[grade-1] + ' الابتدائي'
 const mathFormats = [1,3,6];
 
 function newAnnual() {
-  return {grade:1,start:'',end:'',days:[0,1,2,3,4],breaks:[]};
+  return {grade:1,start:'',end:'',days:[0,1,2,3,4],breaks:[],paperStyle:annualThemes[0].id};
 }
 function newDaily() {
-  return {grade:1,chapter:1,id:'1.1.1',date:localToday,teacher:'',group:'',style:'mixed',count:1};
+  return {grade:1,chapter:1,id:'1.1.1',date:localToday,secondDate:'',teacher:'',group:'',style:'mixed',count:1};
 }
 function loadState() {
   try {
@@ -196,6 +307,7 @@ function loadState() {
       daily = {
         grade:plan.grade,chapter:plan.chapter,id:plan.id,
         date:validDate(savedDaily.date) ? savedDaily.date : localToday,
+        secondDate:validDate(savedDaily.secondDate) ? savedDaily.secondDate : '',
         teacher:typeof savedDaily.teacher === 'string' ? savedDaily.teacher.slice(0,80) : '',
         group:typeof savedDaily.group === 'string' ? savedDaily.group.slice(0,40) : '',
         style:templateMap.has(savedDaily.style) ? savedDaily.style : 'mixed',
@@ -206,6 +318,7 @@ function loadState() {
       annual = {
         grade:savedAnnual.grade,start:validDate(savedAnnual.start) ? savedAnnual.start : '',
         end:validDate(savedAnnual.end) ? savedAnnual.end : '',
+        paperStyle:selectedAnnualTheme(savedAnnual.paperStyle).id,
         days:[...new Set(savedAnnual.days.filter(day => Number.isInteger(day) && day >= 0 && day < 7))],
         breaks:savedAnnual.breaks.slice(0,40).filter(row => row && typeof row === 'object').map(row => ({
           start:validDate(row.start) ? row.start : '',end:validDate(row.end) ? row.end : '',
@@ -302,15 +415,23 @@ function brand(compact) {
     ${compact ? '<span>خطتي</span>' : '<span><strong>خطتي</strong><small>خطط الرياضيات</small></span>'}</a>`;
 }
 function navigate() {
-  const [section, lessonId, lessonDate] = location.hash.slice(1).split('/');
+  const [section, lessonId, lessonDate, paperVariant] = location.hash.slice(1).split('/');
   if (section === 'content') return;
   view = section === 'annual' ? 'annual' : 'daily';
   if (view === 'daily' && plans.has(lessonId)) {
     const lesson = plans.get(lessonId);
     Object.assign(state.daily,{grade:lesson.grade,chapter:lesson.chapter,id:lesson.id,count:1});
-    if (validDate(lessonDate)) state.daily.date = lessonDate;
+    if (templateMap.has(paperVariant)) state.daily.style = paperVariant;
+    if (validDate(lessonDate)) {
+      state.daily.date = lessonDate;
+      state.daily.secondDate = '';
+    }
     dailySamples = false;
     persist();
+  }
+  if (view === 'annual' && annualThemeMap.has(lessonId)) {
+    state.annual.paperStyle = lessonId;
+    annualReport = sampleAnnualReport(state.annual.grade);
   }
   render();
   if (hasRendered) {
@@ -346,7 +467,10 @@ function dailyUI() {
       ${field('الصف',`<select name="grade">${gradeOptions(d.grade)}</select>`)}
       ${field('الفصل',`<select name="chapter">${chapterOptions(d.grade,d.chapter)}</select>`)}
       ${field('موضوع الدرس',`<select name="lesson">${lessonOptions(d.grade,d.chapter,d.id)}</select>`)}
-      ${field('التاريخ',`<input name="date" type="date" value="${d.date}">`)}
+      <div class="duo">
+        ${field('تاريخ الحصة الأولى',`<input name="date" type="date" value="${d.date}">`)}
+        ${field('تاريخ الحصة الثانية',`<input name="secondDate" type="date" value="${d.secondDate}">`)}
+      </div>
       <div class="duo">${field('اسم المعلم',`<input name="teacher" autocomplete="off" maxlength="80" value="${esc(d.teacher)}">`)}
         ${field('الشعبة',`<input name="group" autocomplete="off" maxlength="40" value="${esc(d.group)}">`)}</div>
       ${field('نموذج الورقة',`<select name="style">${option('mixed','نماذج متنوعة',d.style)}
@@ -370,57 +494,185 @@ function exampleFor(lesson, template) {
   if (!key) return null;
   return {key,title:examples[key],text:lesson[key]};
 }
-function block(title, entries, cls = '') {
-  const values = entries.filter(value => typeof value === 'string' && value.trim());
-  if (!values.length) return '';
-  return `<section class="paper-block ${cls}"><h3>${esc(title)}</h3>${values.map(value => `<p>${esc(value)}</p>`).join('')}</section>`;
-}
+
 function metadata(pairs) {
   return `<dl class="paper-meta">${pairs.filter(([,value])=> value).map(([title,text]) =>
     `<div><dt>${esc(title)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl>`;
 }
+const dailyActivity = {
+  pattern:{
+    warm:'أعرض بداية نمط من لونين أو شكلين وأطلب توقع العنصر التالي وذكر القاعدة.',
+    talk:'كيف تشرح قاعدة النمط لزميلك؟ كيف نختبرها على عنصر آخر؟',
+    recover:'أعيد بناء النمط بأشياء محسوسة وأُظهر وحدة التكرار قبل إخفاء أحد العناصر.',
+    think:'يؤلف كل ثنائي نمطًا من الفكرة نفسها، ثم يتبادلانه ويبرران العنصر الناقص.',
+  },
+  number:{
+    warm:'أسترجع مع التلاميذ الفكرة السابقة المرتبطة بالأعداد أو العملية الواردة في عنوان الدرس.',
+    talk:'كيف عرفت أن نتيجتك معقولة؟ اشرح الخطوة الأساسية لزميلك.',
+    recover:'أعيد المثال الأول بأداة عدّ أو بمستقيم الأعداد متى كان ملائمًا، ثم أطلب مثالًا قريبًا.',
+    think:'غيّر أحد الأعداد في التدريب. توقّع أثر التغيير ثم تحقّق بالحساب.',
+  },
+  place:{
+    warm:'أعرض أعدادًا تناسب الدرس وأطلب تعيين مراتبها أو تحديد مواقعها على مستقيم الأعداد.',
+    talk:'أي مرتبة أو موقع حسم اختيارك؟ وضّح ذلك لزميلك.',
+    recover:'أمثّل العدد على لوحة المراتب أو مستقيم الأعداد ثم أقارن التمثيل بالرموز.',
+    think:'اقترح عددًا مختلفًا يحقق الشرط نفسه وعلّل اختيارك.',
+  },
+  fraction:{
+    warm:'أعرض أجزاء متساوية من شكل، وأسترجع طريقة قراءة الكسر وتمثيله.',
+    talk:'ما الذي يمثله كل جزء من الكسر هنا؟ كيف يساعدنا الشكل في التحقق؟',
+    recover:'نستخدم شريط كسور أو شبكة مربعات لرؤية الأجزاء المتساوية قبل كتابة الحل.',
+    think:'مثّل المقدار بطريقة ثانية وقارن التمثيلين.',
+  },
+  geometry:{
+    warm:'أعرض رسمًا أو مجسّمًا مناسبًا وأطلب من التلاميذ وصف خصائصه.',
+    talk:'ما الخاصية التي استعملتها في قرارك؟ هل تبقى عند تدوير الشكل؟',
+    recover:'أعيد رسم الشكل على شبكة وأشير إلى الخاصية المطلوبة بخطوة واحدة في كل مرة.',
+    think:'ارسم مثالًا آخر يحقق الشرط نفسه، ووضّح ما الذي بقي ثابتًا.',
+  },
+  measure:{
+    warm:'أعرض شيئًا من الصف وأطلب تقدير قياسه واختيار وحدة مناسبة.',
+    talk:'لماذا اخترت هذه الوحدة؟ كيف تعرف أن القياس معقول؟',
+    recover:'أعيد القياس باستخدام الأداة المناسبة وأوضّح موضع البداية والوحدات.',
+    think:'قارن التقدير بالقياس وفسّر الفرق أو جرّب وحدة مختلفة.',
+  },
+  data:{
+    warm:'نجمع مجموعة صغيرة من البيانات من الصف ونتوقع كيف نمثّلها.',
+    talk:'ما المعلومة التي قرأتها من التمثيل؟ كيف تأكدت من عدم إسقاط بيانات؟',
+    recover:'أرتّب مجموعة أصغر في جدول ثم أبني التمثيل معها خطوةً خطوة.',
+    think:'اختر طريقة أخرى لتمثيل البيانات. اذكر معلومة تظهر بوضوح أكبر فيها.',
+  },
+  problem:{
+    warm:'أعرض مسألة قصيرة وأطلب تحديد المعطيات والمطلوب قبل اقتراح عملية.',
+    talk:'ما أول خطوة في حلك؟ كيف تعرف أن الجواب يحقق معطيات المسألة؟',
+    recover:'نرسم نموذجًا للمعطيات ونحل خطوة واحدة، ثم نعيد تركيب الحل كاملًا.',
+    think:'غيّر معطًى واحدًا وفسّر أثره على الجواب مع التحقق بطريقة ثانية.',
+  },
+};
+function mathPhrase(expression) {
+  return '\u2066' + expression + '\u2069';
+}
+function integerAddition(variant) {
+  const examples = {
+    explain:['مثال الكتاب ص ١٤',`صعد رجل الإطفاء ٩ درجات ثم نزل ٤. ابدأ من الصفر، وتحرك ٩ درجات يمينًا ثم ٤ يسارًا. ${mathPhrase('(+٩) + (−٤) = +٥')}.`],
+    explore:['مثال الكتاب ص ١٥',`هبطت غواصة إلى عمق ٢٠٠ متر ثم هبطت ١٠٠ متر أخرى. مثّل الحركتين يسار الصفر. ${mathPhrase('(−٢٠٠) + (−١٠٠) = −٣٠٠')}.`],
+    verify:['مثال للتحقق من تمرين ٢',`أجمع مقداري العددين السالبين وأحتفظ بالإشارة السالبة. ${mathPhrase('(−١٦) + (−٥) = −٢١')}.`],
+  };
+  return {
+    goal:'أن يجمع التلميذ عددين صحيحين، ويفسّر إشارة الناتج باستخدام مستقيم الأعداد أو البطاقات.',
+    idea:'جمع عددين صحيحين لهما الإشارة نفسها أو إشارتان مختلفتان.',
+    materials:'مستقيم أعداد وبطاقات حمراء وزرقاء لتمثيل الأعداد السالبة والموجبة.',
+    vocabulary:'العدد الموجب، العدد السالب، المعكوس الجمعي، الصفر.',
+    warm:'أطلب تمثيل −٤ و+٣ على مستقيم الأعداد، ثم أسأل عن اتجاه الحركة عند إضافة عدد موجب أو سالب.',
+    learn:'عند اتفاق الإشارتين نجمع المقدارين ونثبت الإشارة. وعند اختلافهما نطرح المقدار الأصغر من الأكبر ونأخذ إشارة العدد ذي المقدار الأكبر.',
+    example:examples[variant],
+    check:`أحلّ تمريني ٣ و٤ ص ١٥ على مستقيم الأعداد. ${mathPhrase('٢١ + (−٧) = ١٤')}، و${mathPhrase('(−١١) + ١١ = ٠')}.`,
+    talk:`كيف أجد ناتج جمع ${mathPhrase('(−١٦) + (−١٩)')}؟ أطلب تفسير الإشارة السالبة في الناتج ${mathPhrase('−٣٥')}، كما في ص ١٦.`,
+    reteach:'أمثّل −٤ و+٢ بالبطاقات، وألغي زوجين متعاكسين ليبقى −٢.',
+    homework:'يحلّ التلاميذ التمرينين ١٤ و١٦ ص ١٦ بطريقة الإشارات، ويكتبون سبب اختيار الإشارة.',
+    checkHomework:`أناقش ناتجي الواجب ${mathPhrase('١٥ + (−١٥) = ٠')} و${mathPhrase('٩٨ + (−١٢٠) = −٢٢')}.`,
+    recover:'أعيد التمثيل بالبطاقات لمن خلط بين إشارة الناتج واتجاه الحركة على المستقيم.',
+    solve:`نحلّ التمرينين ١١ و١٢ ص ١٦ بالمستقيم. ${mathPhrase('(−٤) + (−١٢) = −١٦')}، و${mathPhrase('٥ + (−١٠) = −٥')}.`,
+    think:`من تمرين ١٩ ص ١٦. أكتب مثالًا لجمع عدد سالب وموجب وناتجهما سالب، مثل ${mathPhrase('(−٧) + ٢ = −٥')}، ثم أبرّر الإشارة.`,
+    assessment:`احسب ${mathPhrase('−٨ + ١٣')} دون بطاقات، واشرح إشارة الناتج. الإجابة +٥.`,
+    extension:`تمرين ١٨ ص ١٦. رأى غواص على عمق ١٨ مترًا قرشًا أعلى منه بـ٧ أمتار. ${mathPhrase('(−١٨) + ٧ = −١١')}، أي على عمق ١١ مترًا.`,
+  };
+}
+function lessonSections(lesson,variant) {
+  if (lesson.id === '6.1.3') return integerAddition(variant);
+  const flow = dailyActivity[lesson.domain] ?? dailyActivity.problem;
+  const chosen = exampleFor(lesson,variant);
+  const assessment = lesson.assessment?.trim().split('\n').filter(Boolean) ?? [];
+  const practice = lesson.practice?.trim() || assessment[0] || lesson.extension;
+  const chapterGoal = {
+    'تمهيد':'استطلاع المهارات السابقة قبل تدريس موضوعات الفصل.',
+    'مراجعة الفصل':'مراجعة مهارات الفصل وتفسير خطوات الحل.',
+    'اختبار الفصل':'التحقق من تمكن التلاميذ من مهارات الفصل ورصد ما يحتاج إلى معالجة.',
+    'إثراء':'تطبيق مهارة الفصل في مسألة أو موقف إضافي.',
+  }[lesson.kind];
+  const example = chosen ? [chosen.title,chosen.text] : ['مثال تطبيقي',practice];
+  const check = practice === example[1] ? (assessment.find(text => text !== example[1]) || flow.talk) : practice;
+  const solve = [lesson.practice, ...assessment.slice(1)].find(text => text?.trim() && text !== check && text !== example[1]);
+  return {
+    goal:lesson.goal?.trim() || chapterGoal || `تطبيق فكرة درس «${lesson.title}» في تمرين مناسب.`,
+    idea:lesson.idea?.trim() || lesson.chapterName,
+    materials:lesson.materials?.trim() || 'السبورة ودفتر التلميذ، مع الوسيلة المناسبة للنشاط.',
+    vocabulary:lesson.vocab?.trim() || lesson.chapterName,
+    warm:flow.warm,
+    learn:lesson.kind === 'درس' ? `أعرض طريقة الحل في درس «${lesson.title}»، ثم أناقش سبب كل خطوة في المثال.` :
+      `أوضّح طريقة التعامل مع نشاط «${lesson.title}» في فصل «${lesson.chapterName}» وأراجع المهارة المستعملة.`,
+    example,
+    check,
+    talk:flow.talk,
+    reteach:flow.recover,
+    homework:`يحلّ التلميذ تمرينين غير محلولين من «${lesson.title}»، ويكتب خطوات الحل أو يمثّلها بالرسم.`,
+    checkHomework:'أختار حلّين من الواجب للمناقشة وأطلب تحديد موضع الخطأ أو تفسير الخطوة الصحيحة.',
+    recover:`أعمل مع المتعثرين على خطوة واحدة من الواجب في «${lesson.title}»، ثم أطلب تطبيقها في تمرين جديد.`,
+    solve:solve || `يحل التلاميذ تمرينًا جديدًا من «${lesson.title}» في دفاترهم، ثم يراجع كل ثنائي خطوات الحل.`,
+    think:flow.think,
+    assessment:lesson.assessment || 'أطلب حل تمرين قصير مستقل من المهارة نفسها، مع تفسير خطوة واحدة في الحل.',
+    extension:lesson.extension || 'يعدّ التلميذ مسألة جديدة من فكرة الدرس ويعرض طريقته للتحقق من الحل.',
+  };
+}
+function inlineMath(text) {
+  return esc(text).replace(/\u2066([^\u2069]+)\u2069/g, (_, formula) =>
+    `<bdi class="formula" dir="ltr">${formula}</bdi>`);
+}
+function lessonStep(label, text) {
+  return `<div class="daily-step"><dt>${esc(label)}</dt><dd>${inlineMath(text)}</dd></div>`;
+}
+function sessionDate(value) {
+  if (!validDate(value)) return '';
+  const stamp = fromKey(value);
+  return weekdayDate.format(stamp) + '، ' + longDate.format(stamp);
+}
 function dailySheet(lesson, settings, template) {
-  const example = exampleFor(lesson,template);
-  const sample = example ? block(example.title,[example.text],'paper-example') : '';
-  const extra = key => key === example?.key ? '' : lesson[key];
-  const goals = block('نتاجات التعلم',[lesson.goal, lesson.goal === lesson.idea ? '' : lesson.idea]);
-  const material = block('الوسائل والمفردات',[lesson.materials,lesson.vocab]);
-  let content;
-  if (template === 'explore') {
-    content = `${goals}<div class="paper-grid">
-      ${block('أستكشف', [lesson.materials,lesson.vocab,'أطلب من التلاميذ توقع النتيجة وذكر السبب.'])}
-      ${block('أجرّب وأفسّر',['أناقش طريقتين للحل مع التلاميذ وأطلب منهم توضيح الخطوة التي حسمت الإجابة.',extra('example')])}
-      ${sample}${block('تقويم فردي',[extra('assessment'),extra('extension')])}</div>`;
-  } else if (template === 'verify') {
-    content = `${goals}${material}
-      ${block('أحدّد المطلوب',['أطلب من التلاميذ تحديد المعطيات والمطلوب قبل البدء بالحل.',extra('example')])}
-      ${sample}
-      ${block('أحلّ وأتحقّق',[extra('practice'),'أناقش خطوات الحل وأطلب من التلاميذ تبرير اختيار الطريقة والتحقق من النتيجة.'])}
-      ${block('توسعة',[extra('extension')])}`;
-  } else {
-    content = `${goals}${material}${sample}${block('التدريب',[extra('practice')])}
-      ${block('التقويم',[extra('assessment')])}${block('التوسعة',[extra('extension')])}`;
-  }
-  const renderedDate = validDate(settings.date) ? longDate.format(fromKey(settings.date)) : '';
+  const model = lessonSections(lesson,template);
+  const fields = [
+    ['الصف',gradeName(lesson.grade)],['الفصل',lesson.chapterName],
+    ['الدرس',lesson.lesson > 0 ? num(lesson.lesson) : lesson.kind],
+    ['الشعبة',settings.group || 'ــــــــــ'],['المعلم',settings.teacher || 'ــــــــــ'],
+    ['صفحات الكتاب',lesson.id === '6.1.3' ? '١٤ إلى ١٦' : lesson.book > 0 ? num(lesson.book) : ''],
+    ['صفحة السجل',lesson.record > 0 ? num(lesson.record) : ''],
+  ];
   return `<article class="paper paper-daily paper-${template}" data-lesson="${esc(lesson.id)}" data-template="${template}">
     <header class="paper-head">
       <span class="sheet-tag">${templateMap.get(template).label}</span><h2>${esc(lesson.title)}</h2>
-      <p>${esc(gradeName(lesson.grade))} · ${esc(lesson.chapterName)} · ${esc(lesson.kind)}</p>
-      ${metadata([
-        ['اليوم',renderedDate ? weekdayDate.format(fromKey(settings.date)) : ''],
-        ['التاريخ',renderedDate],['الشعبة',settings.group],['المعلم',settings.teacher],
-        ['صفحة الكتاب',lesson.book > 0 ? num(lesson.book) : ''],
-        ['صفحة السجل',lesson.record > 0 ? num(lesson.record) : ''],
-      ])}
-    </header>${content}</article>`;
+      <p>الخطة اليومية لمادة الرياضيات</p>${metadata(fields)}
+    </header>
+    <dl class="daily-foundations">
+      ${lessonStep('نتاجات التعلّم',model.goal)}${lessonStep('فكرة الدرس',model.idea)}
+      ${lessonStep('المواد والوسائل',model.materials)}${lessonStep('المفردات',model.vocabulary)}
+    </dl>
+    <section class="daily-session" data-session="1">
+      <header><h3>الحصة الأولى</h3><small>${esc(sessionDate(settings.date) || 'اليوم والتاريخ ــــــــــ')}</small></header>
+      <dl class="daily-steps">
+        ${lessonStep('التهيئة',model.warm)}</dl>
+      <p class="daily-phase">التدريس (الشرح والتفسير)</p>
+      <dl class="daily-steps">${lessonStep('أتعلّم',model.learn)}
+        <div class="paper-example"><dt>${esc(model.example[0])}</dt><dd><p>${inlineMath(model.example[1])}</p></dd></div>
+        ${lessonStep('أتأكّد',model.check)}${lessonStep('أتحدّث',model.talk)}
+        ${lessonStep('إعادة التعليم',model.reteach)}${lessonStep('الواجب البيتي',model.homework)}
+      </dl>
+    </section>
+    <section class="daily-session" data-session="2">
+      <header><h3>الحصة الثانية</h3><small>${esc(sessionDate(settings.secondDate) || 'اليوم والتاريخ ــــــــــ')}</small></header>
+      <p class="daily-phase">التدريب</p>
+      <dl class="daily-steps">
+        ${lessonStep('تدقيق الواجب البيتي',model.checkHomework)}${lessonStep('إعادة التعلّم',model.recover)}
+        ${lessonStep('أحلّ',model.solve)}${lessonStep('أفكّر',model.think)}
+        ${lessonStep('التقويم',model.assessment)}${lessonStep('التوسعة',model.extension)}
+      </dl>
+    </section>
+  </article>`;
 }
 function dailyOutput() {
   const d = state.daily;
   const catalog = gradeRows.get(d.grade);
   const start = catalog.findIndex(row => row.id === d.id);
-  const type = (lesson, index) => d.style === 'mixed' ? templates[(start+index+templates.length-1) % templates.length].id : d.style;
+  const type = index => d.style === 'mixed' ? templates[(start+index+templates.length-1) % templates.length].id : d.style;
   const selected = dailySamples ? templates.map(v => ({row:catalog[start],format:v.id})) :
-    catalog.slice(start,start+d.count).map((row,index) => ({row,format:type(row,index)}));
+    catalog.slice(start,start+d.count).map((row,index) => ({row,format:type(index)}));
   const caption = dailySamples ? 'أمثلة النماذج الثلاثة للدرس المختار' : num(selected.length) + ' من الأوراق الجاهزة للطباعة';
   return `<div class="row output-actions no-print"><p class="small muted" aria-live="polite">${caption}</p>
     ${button('طباعة الأوراق','print','print',true)}</div>
@@ -442,6 +694,7 @@ function annualUI() {
       ${field('الصف',`<select name="grade">${gradeOptions(a.grade)}</select>`)}
       ${field('بداية الدوام',`<input type="date" name="start" value="${a.start}" required>`)}
       ${field('نهاية الدوام',`<input type="date" name="end" value="${a.end}" required>`)}
+      ${field('تصميم الورقة',`<select name="paperStyle">${annualThemeOptions(a.paperStyle)}</select>`)}
       <fieldset><legend>أيام تدريس الرياضيات</legend><div class="weekday-toggle">${weekdays.map((day,index) =>
         `<label><input name="weekday" type="checkbox" value="${index}"${a.days.includes(index) ? ' checked' : ''}>${day}</label>`).join('')}</div></fieldset>
       <details class="holidays"${a.breaks.length ? ' open' : ''}>
@@ -459,6 +712,7 @@ function annualOutput() {
   if (!annualReport) return `<div class="paper paper-empty">${icon('calendar')}<h2>جدول الخطة السنوية</h2>
     <p>حدد تاريخَي الدوام وأيام تدريس الرياضيات ثم اضغط «توزيع الخطة».</p></div>`;
   const {input, months, available, count, sample} = annualReport;
+  const theme = selectedAnnualTheme(state.annual.paperStyle);
   const dateLabel = key => longDate.format(fromKey(key));
   const periods = [...months.entries()].map(([month,weeks]) => {
     const monthLabel = monthDate.format(fromKey(month+'-01'));
@@ -477,11 +731,13 @@ function annualOutput() {
   }).join('');
   return `<div class="row output-actions no-print"><p class="small muted" aria-live="polite">${sample ? 'مثال توضيحي' : 'الخطة السنوية جاهزة للطباعة'}</p>
     ${button('طباعة الخطة السنوية','print','print',true)}</div>
-    <article class="paper paper-annual"><header class="paper-head">
-      ${sample ? '<span class="sheet-tag">مثال بتواريخ افتراضية</span>' : ''}
+    <article class="paper paper-annual annual-${theme.shape}" data-paper-style="${theme.id}" style="${annualPaperTheme(theme)}">
+    <header class="annual-cover">
+      <span class="annual-design-tag">${theme.label}</span>
       <h2>الخطة السنوية لمادة الرياضيات</h2><p>${esc(gradeName(input.grade))}</p>
-      ${metadata([['بداية الدوام',dateLabel(input.start)],['نهاية الدوام',dateLabel(input.end)]])}
+      ${sample ? '<p>مثال بتواريخ افتراضية</p>' : ''}
     </header>
+    ${metadata([['بداية الدوام',dateLabel(input.start)],['نهاية الدوام',dateLabel(input.end)]])}
     <p class="annual-info">${num(count)} موضوعًا موزّعة على ${num(available)} يومًا متاحًا للتدريس</p>
     <table class="schedule"><thead><tr><th scope="col">الشهر</th><th scope="col">الأسبوع</th><th scope="col">فقرات الخطة</th></tr></thead>
     ${periods}</table></article>`;
@@ -498,6 +754,7 @@ function updateAnnualDraft() {
   const data = new FormData(form);
   state.annual = {
     grade:Number(data.get('grade')),start:data.get('start'),end:data.get('end'),days:data.getAll('weekday').map(Number),
+    paperStyle:selectedAnnualTheme(data.get('paperStyle')).id,
     breaks:[...form.querySelectorAll('[data-break]')].map(row => ({
       name:row.querySelector('[name="break-name"]').value,
       start:row.querySelector('[name="break-start"]').value,end:row.querySelector('[name="break-end"]').value,
@@ -511,15 +768,18 @@ function updateAnnualDraft() {
   clearAnnualError();
   persist();
 }
-function applyAnnual(sample) {
-  const gradesField = $('#annual-form [name="grade"]');
-  const input = sample ? {
-    grade:Number(gradesField.value),start:'2026-10-01',end:'2027-04-30',days:[0,1,2,3,4],
+function sampleAnnualReport(grade) {
+  const input = {
+    grade,start:'2026-10-01',end:'2027-04-30',days:[0,1,2,3,4],
     breaks:[{start:'2027-01-24',end:'2027-02-04',name:'امتحانات وعطلة نصف السنة'}],
-  } : state.annual;
+  };
+  return {...scheduleYear(input,gradeRows.get(grade)),sample:true};
+}
+function applyAnnual(sample) {
+  const input = state.annual;
   clearAnnualError();
   try {
-    annualReport = {...scheduleYear(input,gradeRows.get(input.grade)),sample};
+    annualReport = sample ? sampleAnnualReport(input.grade) : scheduleYear(input,gradeRows.get(input.grade));
     if (!sample) {
       state.generated = true;
       persist();
@@ -550,7 +810,7 @@ function setDailyField(target) {
     daily.id = target.value;
   } else if (fieldName === 'count') {
     daily.count = Number(target.value);
-  } else if (['style','date','teacher','group'].includes(fieldName)) {
+  } else if (['style','date','secondDate','teacher','group'].includes(fieldName)) {
     daily[fieldName] = target.value;
   }
   if (['style','count'].includes(fieldName)) dailySamples = false;
@@ -562,7 +822,15 @@ function setDailyField(target) {
 document.addEventListener('input', event => {
   const target = event.target;
   if (target.form?.id === 'daily-form') setDailyField(target);
-  if (target.form?.id === 'annual-form') updateAnnualDraft();
+  if (target.form?.id === 'annual-form') {
+    if (target.name === 'paperStyle') {
+      state.annual.paperStyle = selectedAnnualTheme(target.value).id;
+      $('#annual-output').innerHTML = annualOutput();
+      persist();
+    } else {
+      updateAnnualDraft();
+    }
+  }
 });
 document.addEventListener('submit', event => {
   if (event.target.id === 'daily-form') event.preventDefault();
