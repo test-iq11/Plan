@@ -16,9 +16,7 @@ import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.view.View;
-import android.view.Window;
 import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -60,7 +58,6 @@ public final class MainActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.WHITE);
-        fitSystemBars(root);
         preferences = getSharedPreferences("khattati", MODE_PRIVATE);
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             WebView.setWebContentsDebuggingEnabled(true);
@@ -74,6 +71,7 @@ public final class MainActivity extends Activity {
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ));
         setContentView(root);
+        fitSystemBars(root);
 
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -142,17 +140,10 @@ public final class MainActivity extends Activity {
     }
 
     private void fitSystemBars(FrameLayout root) {
-        Window window = getWindow();
         if (Build.VERSION.SDK_INT < 30) {
             return;
         }
-        window.setDecorFitsSystemWindows(false);
-        WindowInsetsController controller = window.getInsetsController();
-        if (controller != null) {
-            int appearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            controller.setSystemBarsAppearance(appearance, appearance);
-        }
+        getWindow().setDecorFitsSystemWindows(false);
         root.setOnApplyWindowInsetsListener((view, windowInsets) -> {
             Insets insets = windowInsets.getInsets(
                 WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
