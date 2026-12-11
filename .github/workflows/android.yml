@@ -23,6 +23,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install Android command-line tools
+        run: |
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          archive="$RUNNER_TEMP/android-command-line-tools.zip"
+          curl --fail --location --retry 3 --output "$archive" \
+            https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+          printf '5fdcc763663eefb86a5b8879697aa6088b041e70  %s\n' "$archive" | sha1sum --check
+          unzip -q "$archive" -d "$RUNNER_TEMP/unpacked-command-line-tools"
+          mv "$RUNNER_TEMP/unpacked-command-line-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          set +o pipefail
+          yes | "$sdkmanager" --licenses > /dev/null
+          set -o pipefail
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$ANDROID_HOME" "$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          printf '%s\n' "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Compile the release APK
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.1"
@@ -37,18 +54,21 @@ jobs:
           KHATTATI_DEBUG_APK=1 KHATTATI_SIGNING_STORE="$RUNNER_TEMP/qa.p12" \
             KHATTATI_SIGNING_PASSWORD_FILE="$RUNNER_TEMP/qa-password" \
             ./android/build.sh "$RUNNER_TEMP/khattati-qa"
-      - name: Enable the runner's Android accelerator
-        run: sudo chmod a+rw /dev/kvm
       - name: Verify offline launch and both plans on Android
         run: |
           image='system-images;android-35;google_apis;x86_64'
           sdkmanager emulator platform-tools "$image"
           printf 'no\n' | avdmanager create avd --name khattati-ci --package "$image"
-          "$ANDROID_HOME/emulator/emulator" -avd khattati-ci -no-window -gpu swiftshader_indirect \
+          accelerator=(-accel off)
+          if [[ -c /dev/kvm ]]; then
+            sudo chmod a+rw /dev/kvm
+            accelerator=(-accel on)
+          fi
+          "$ANDROID_HOME/emulator/emulator" "${accelerator[@]}" -avd khattati-ci -no-window -gpu swiftshader_indirect \
             -noaudio -no-boot-anim -no-snapshot > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true; tail -n 50 "$RUNNER_TEMP/emulator.log"' EXIT
-          timeout 360 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          timeout 480 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
           adb shell input keyevent 82
           node android/qa/startup.mjs "$RUNNER_TEMP/khattati-qa/Khattati-Android.apk"
       - name: Keep the tested release build for signing

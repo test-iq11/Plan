@@ -190,7 +190,8 @@ public final class MainActivity extends Activity {
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-            if (isLocalPage(request.getUrl())) {
+            Uri url = request.getUrl();
+            if (isLocalPage(url) || (!request.isForMainFrame() && "data".equals(url.getScheme()))) {
                 return null;
             }
             return new WebResourceResponse(
