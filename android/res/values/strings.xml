@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">خطتي</string>
+    <string name="print_unavailable">تعذّر فتح خيارات الطباعة.</string>
+    <string name="page_unavailable">تعذّر فتح بيانات الخطط.</string>
+</resources>

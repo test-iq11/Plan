@@ -839,11 +839,21 @@ document.addEventListener('submit', event => {
   updateAnnualDraft();
   applyAnnual(false);
 });
+function printPlan() {
+  const paper = $(view === 'daily' ? '.paper-group' : '.paper-annual');
+  if (!paper) return;
+  if (typeof window.KhattatiPrint?.printPlan === 'function') {
+    window.KhattatiPrint.printPlan(document.title,paper.outerHTML);
+  } else {
+    window.print();
+  }
+}
+
 document.addEventListener('click', event => {
   const control = event.target.closest('[data-action]');
   if (!control) return;
   switch(control.dataset.action) {
-    case 'print': window.print(); break;
+    case 'print': printPlan(); break;
     case 'sheet-samples':
       dailySamples = !dailySamples;
       control.setAttribute('aria-pressed',String(dailySamples));
