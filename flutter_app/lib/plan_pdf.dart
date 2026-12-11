@@ -17,7 +17,7 @@ class PlanPdf {
   );
 
   static Future<Uint8List> annual(
-    AnnualPlan plan, PaperStyle style, {PaperMargins margins = noPaperMargins},
+    AnnualPlan plan, PaperStyle style, {PaperMargins margins = noPaperMargins}
   ) => _make('الخطة السنوية لمادة الرياضيات', PaperLayout.annual(plan, style, margins: margins));
 
   static Future<Uint8List> _make(String title, List<PlanPaper> pages) async {
