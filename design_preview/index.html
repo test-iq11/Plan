@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="ar-IQ" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>خطتي | معاينة التصميم</title>
+<style>
+@font-face{font-family:NotoApp;src:url(data:font/ttf;base64,__FONT_REGULAR__) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:NotoApp;src:url(data:font/ttf;base64,__FONT_BOLD__) format("truetype");font-weight:700;font-display:swap}
+:root{color-scheme:light;--ink:#132742;--muted:#536581;--blue:#284fcb;--blue-dark:#17378f;--blue-soft:#eaf0ff;--line:#dbe4f2;--base:#f3f6fc;--panel:#fff;--teal:#116756;--teal-soft:#edf8f3;--radius:17px;--shadow:0 5px 20px #1e34530a}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--base);color:var(--ink);font:400 14px/1.6 NotoApp,Tahoma,sans-serif}
+button,input,select{font:inherit;color:inherit} button{cursor:pointer} button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid #547bff;outline-offset:2px}
+button,summary{-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0} .icon{width:20px;height:20px;flex:none;vertical-align:middle;stroke-width:1.75}
+.wrap{width:min(1140px,100%);margin-inline:auto;padding-inline:22px}
+.appbar{position:sticky;top:0;z-index:5;background:white;border-bottom:1px solid #e1e8f4}
+.appbar .wrap{min-height:63px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;color:white;background:linear-gradient(145deg,#3964e8,#2350ca);box-shadow:0 4px 9px #294ec626}
+.brand-mark .icon{width:23px;height:23px}
+.brand strong{display:block;font-size:21px;line-height:1.3;font-weight:700}
+.brand small{display:block;line-height:1.35;font-size:10px;color:var(--muted)}
+.preview-mark{color:#325093;display:flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid #e0e8f7;border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap}
+.preview-mark .icon{width:15px;height:15px}
+main.wrap{padding-top:16px;padding-bottom:116px}
+.hero{position:relative;overflow:hidden;isolation:isolate;color:#fff;background:#10244d;border-radius:19px;min-height:122px;display:flex;align-items:center;padding:19px 23px;margin-bottom:15px}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to left,#10244d 36%,#10244df2 51%,#10244d88 68%,#10244d18 100%),url(data:image/webp;base64,__HERO_IMAGE__) left center/61% auto no-repeat}
+.hero h1{font-size:clamp(25px,5vw,34px);line-height:1.35;font-weight:700}
+.hero p{color:#e2ebff;font-size:12px;margin-top:5px}
+.workspace{display:grid;grid-template-columns:minmax(340px,420px) minmax(0,1fr);gap:15px;align-items:start}
+.stack{display:grid;gap:12px;min-width:0}
+.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.panel-body{padding:15px}
+.panel-title{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.panel-title>.icon{color:var(--blue);width:18px;height:18px}
+.panel-title h2{font-size:15px;font-weight:700}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:9px}
+.field{min-width:0;display:grid;gap:5px}
+.field>span{font-size:11px;font-weight:700;color:var(--muted)}
+.field.full{grid-column:1/-1}
+.picker{display:grid;grid-template-columns:24px minmax(0,1fr) 15px;gap:6px;align-items:center;text-align:start;background:#f7f9fe;border:1px solid #dbe5f5;border-radius:12px;width:100%;height:48px;padding:0 9px;font-size:12px;font-weight:700}
+.picker:hover,.date:hover{background:#f0f5ff;border-color:#b4c7ef}
+.picker .pick-icon{color:#395ebd;width:17px;height:17px}
+.picker .chevron{color:#677a9e;width:14px;height:14px}
+.picker span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subdivider{border-top:1px solid #e6ecf6;margin:14px 0 12px}
+.date-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
+.date{min-width:0;position:relative;isolation:isolate;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:center;text-align:start;padding:10px 9px;border:1px solid #d8e3f5;border-radius:12px;background:#f9fbff;height:69px}
+.date .cal{width:27px;height:28px;border-radius:8px;background:#eaf0ff;display:grid;place-items:center;color:#2d51ae}
+.date .cal .icon{width:16px;height:16px}
+.date .date-label{font-size:10px;color:var(--muted);font-weight:700;display:block;line-height:1.4}
+.date .date-value{font-size:11px;font-weight:700;display:block;line-height:1.55;margin-top:4px;word-spacing:-.08em}
+.date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1;border:0}
+.date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.date:has(input:focus-visible){outline:3px solid #547bff;outline-offset:2px}
+.options{margin-top:11px;border-top:1px solid #e6ecf6}
+.options summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;padding:8px 0 0;min-height:35px;font-size:12px;font-weight:700;color:#375488}
+.options summary::-webkit-details-marker{display:none}
+.options summary>.icon{width:17px;height:17px}
+.options summary .tail{margin-inline-start:auto;transition:transform .16s ease}
+.options[open] summary .tail{transform:rotate(180deg)}
+.options .fields,.options-inner{margin-top:9px;padding-bottom:3px}
+input.field-input,select.field-input{width:100%;height:44px;min-width:0;border:1px solid var(--line);border-radius:10px;background:#fbfcff;padding:5px 8px;font-size:12px}
+.tool-panel .panel-body{padding-top:12px}
+.tool-panel .panel-title{margin-bottom:9px}
+.action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.action{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 8px;border-radius:11px;border:1px solid #d8e3f5;background:#fff;color:#244588;font-weight:700;font-size:12px;line-height:1.5}
+.action .icon{width:17px;height:17px}
+.action:hover{background:#eff4ff;border-color:#a7b9e6}
+.action.full{grid-column:1/-1}
+.action.primary{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 4px 9px #284fcb20}
+.action.primary:hover{background:#1e43b9}
+.action.export{background:var(--teal-soft);border-color:#cfe6db;color:var(--teal)}
+.action.export:hover{background:#e4f4ed;border-color:#afdac9}
+.action.export .icon{width:18px;height:18px}
+.feedback{color:#a63d38;font-size:11px;line-height:1.55}
+.weekdays{display:flex;gap:5px;flex-wrap:wrap}
+.weekday{position:relative;display:flex;align-items:center;gap:3px;min-height:32px;padding:3px 6px;border:1px solid var(--line);border-radius:8px;font-size:10px;font-weight:700;color:var(--muted)}
+.weekday:has(input:checked){background:#edf3ff;border-color:#b9cef4;color:var(--blue-dark)}
+.weekday input{accent-color:var(--blue);width:12px;height:12px;margin:0}
+.breaks{display:grid;gap:7px;margin-top:8px}
+.break-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;background:#f4f7fd;border:1px solid var(--line);border-radius:10px;padding:8px}
+.break-row>.full{grid-column:1/-1}
+.text-button{padding:5px 8px;background:#fff;color:var(--blue-dark);font-weight:700;font-size:11px;border:1px solid #d7e3f8;border-radius:8px;min-height:34px}
+.dock{position:fixed;inset:auto 0 max(9px,env(safe-area-inset-bottom)) 0;z-index:5;pointer-events:none;display:flex;justify-content:center;padding-inline:12px}
+.tabs{pointer-events:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;width:min(365px,100%);background:#fff;border:1px solid #dbe4f6;border-radius:20px;box-shadow:0 5px 26px #263b6341}
+.tab{border:0;background:#fff;border-radius:15px;min-height:48px;color:#536681;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:5px}
+.tab .icon{width:18px;height:18px}
+.tab[aria-pressed=true]{background:linear-gradient(119deg,#3159d5,#2448b6);box-shadow:0 3px 8px #254ccb33;color:white}
+.tab:hover:not([aria-pressed=true]){background:#f0f4fc;color:#23468a}
+.viewer{overflow:hidden;background:#e7ecf6}
+.viewer-header{padding:11px 14px;background:#fff;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.viewer-header h2{font-size:14px;font-weight:700}
+.viewer-header span{color:var(--muted);font-size:11px;white-space:nowrap}
+.paper-stage{padding:14px;display:flex;justify-content:center;min-height:260px}
+.paper{background:white;color:#222831;width:min(100%,595px);min-width:0;aspect-ratio:210/297;align-self:start;box-shadow:0 3px 12px #142c5323;font-size:clamp(8px,1.45vw,10px);line-height:1.45;border-top:3px solid var(--paper-accent,#2c50b0);padding:var(--paper-padding,0);word-wrap:break-word}
+.paper-heading{text-align:center;padding:10px 6px 8px}
+.paper-heading strong{display:block;font-size:1.25em}
+.paper-heading h2{color:#933c32;font-size:1.36em;margin-top:4px}
+.paper-subtitle{color:#465f8f;font-size:.9em;display:block;margin-top:4px}
+.paper-meta{border-collapse:collapse;width:100%;table-layout:fixed}
+.paper-meta th,.paper-meta td{padding:3px;border:1px solid #d8ded8;text-align:start;vertical-align:top}
+.paper-meta th{font-weight:700;background:#ecefeb}
+.paper-meta td{color:#8e3c34}
+.paper-part{display:flex;justify-content:flex-start;padding:5px 0 2px}
+.paper-part b{background:#e5f2e2;color:#255a3d;border-inline-start:3px solid #347451;padding:1px 6px;font-size:1.02em}
+.paper-row{border-bottom:1px solid #e8ece8;padding:3px 5px;display:grid;grid-template-columns:18% 1fr;gap:4px;align-items:baseline}
+.paper-row.flat{display:block}
+.paper-row b{color:#9b392f}
+.paper-row.example{background:#edf1fa}
+.paper-row.example b{color:#3456a3}
+.paper-empty{width:100%;border:1px dashed #bac9e1;background:#f8faff;text-align:center;color:#536583;align-self:center;padding:29px 14px;border-radius:11px}
+.paper-empty .icon{width:28px;height:28px;color:var(--blue);margin-bottom:7px}
+.annual-motif{height:24px;background:linear-gradient(35deg,var(--paper-deep,#361629) 0 25%,var(--paper-trim,#b77e66) 25.2% 27%,var(--paper-accent,#572743) 27.3% 76%,var(--paper-deep,#361629) 76.5%);}
+.annual-heading{background:var(--paper-shade,#f5eaf0);padding:10px 7px;text-align:center;color:var(--paper-deep,#361629)}
+.annual-heading h2{font-size:1.34em}
+.annual-table{border-collapse:collapse;width:100%;table-layout:fixed}
+.annual-table td,.annual-table th{padding:4px;border:1px solid #e0d7dc;text-align:start;vertical-align:top}
+.annual-table th{color:white;background:var(--paper-accent,#572743)}
+.annual-table td:first-child{background:var(--paper-shade,#f5eaf0);font-weight:700}
+.annual-table tr:nth-child(even) td:not(:first-child){background:#f9f7fa}
+dialog{border:0;padding:0;width:min(540px,calc(100% - 26px));max-height:min(86dvh,840px);border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 15px 65px #14243f5c;overflow:hidden}
+dialog::backdrop{background:#10244279}
+.dialog-shell{display:flex;flex-direction:column;max-height:min(86dvh,840px)}
+.dialog-head{padding:13px 15px 10px;border-bottom:1px solid #e4eaf5;display:flex;align-items:center;justify-content:space-between;flex:none;gap:10px}
+.dialog-head h2{font-size:16px;font-weight:700}
+.close{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:#f7f9ff;display:grid;place-items:center;color:#34509b}
+.close .icon{width:16px;height:16px}
+.dialog-body{padding:12px 15px 17px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.dialog-body .action{width:100%}
+.search{width:100%;height:44px;padding:6px 10px;border:1px solid #cedcf4;border-radius:10px;background:#f8faff;font-size:13px;margin-bottom:8px}
+.choice-list{display:grid;gap:4px}
+.choice{display:flex;align-items:center;gap:8px;justify-content:space-between;width:100%;text-align:start;background:white;border:1px solid transparent;border-bottom-color:#edf0f7;padding:8px;border-radius:8px;min-height:44px;font-size:13px}
+.choice[aria-selected=true],.choice[aria-pressed=true]{border-color:#b3c6ef;background:#eef4ff;color:#20469c;font-weight:700}
+.choice:hover{background:#f3f7ff}
+.choice .icon{width:16px;height:16px;color:var(--blue)}
+.choice-status{padding:7px 3px;color:var(--muted);font-size:12px}
+.dialog-paper{padding:10px;background:#e7ecf6;border-radius:10px;display:grid;justify-items:center}
+.dialog-paper .paper{max-width:540px}
+.dialog .paper{font-size:clamp(8px,2.2vw,11px)}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gallery .choice{display:grid;justify-content:stretch;gap:6px;text-align:center;font-size:11px;border:1px solid #dee6f2}
+.gallery-paper{width:100%;display:block;aspect-ratio:3/2;background:linear-gradient(var(--motif) 0 22%,var(--shade) 22% 34%,white 34%);border:1px solid #d7deed;border-radius:3px;position:relative;overflow:hidden}
+.gallery-paper:after{content:"";position:absolute;inset:38% 5% 5%;background:repeating-linear-gradient(to bottom,#fff 0 8px,#e2e6ef 8px 9px)}
+.gallery-paper:before{content:"";position:absolute;inset:0 0 auto;height:22%;background:linear-gradient(31deg,#0004 30%,transparent 31% 74%,#0003 75%)}
+.context-line{margin-bottom:10px;color:var(--muted);font-size:12px}
+.export-detail{margin-bottom:12px;background:var(--teal-soft);border:1px solid #d9eae1;border-radius:12px;padding:10px}
+.export-detail strong{display:block;color:var(--teal);font-size:15px}
+.export-detail small{color:#426456}
+.export-list{margin:0 0 10px;padding-inline-start:18px;font-size:12px;color:var(--muted)}
+.export-actions{display:grid;gap:7px}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:9px}
+.controls .choice{justify-content:center;font-size:11px;text-align:center;padding-inline:3px}
+.margin-row{display:grid;grid-template-columns:38px 1fr 44px;gap:6px;align-items:center;margin:8px 0;font-size:12px}
+.margin-row input{width:100%;accent-color:var(--blue)}
+.margin-row output{text-align:center}
+#print-stage{display:none}
+@media(max-width:760px){
+  .wrap{padding-inline:11px}.appbar .wrap{min-height:55px}.brand-mark{width:35px;height:35px;border-radius:11px}.brand-mark .icon{width:21px;height:21px}.brand strong{font-size:19px}
+  main.wrap{padding-top:10px;padding-bottom:92px}.hero{min-height:91px;border-radius:15px;padding:11px 13px;margin-bottom:10px}.hero:before{background-size:auto,75% auto}.hero p{font-size:11px}
+  .workspace{grid-template-columns:1fr;gap:11px}.stack{gap:9px}.panel{border-radius:14px}.panel-body{padding:11px}.panel-title{margin-bottom:9px}.panel-title h2{font-size:14px}
+  .fields,.date-grid{gap:7px}.picker{height:44px}.subdivider{margin:11px 0 9px}.date{height:64px}
+  .tool-panel .panel-body{padding-top:9px}.tool-panel .panel-title{margin-bottom:6px}.action{min-height:42px}.dock{bottom:max(7px,env(safe-area-inset-bottom));padding-inline:11px}
+  .tabs{width:min(420px,100%)}.tab{min-height:44px}.paper-stage{padding:10px}
+  dialog{width:100%;max-width:100%;max-height:87dvh;inset:auto 0 0;margin:0;border-radius:18px 18px 0 0}.dialog-shell{max-height:87dvh}.dialog-body{padding-bottom:max(13px,env(safe-area-inset-bottom))}
+}
+@media(max-width:355px){.date{gap:5px;padding:7px 6px}.date .cal{width:24px;height:24px}.date .date-value{font-size:10px}.picker{padding-inline:6px;gap:4px}.preview-mark{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:white!important;margin:0!important;padding:0!important}
+  body>*:not(#print-stage){display:none!important}
+  #print-stage{display:block!important}
+  .paper{width:210mm!important;min-height:297mm;aspect-ratio:auto!important;box-shadow:none!important;font-size:10pt;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .paper:last-child{break-after:auto}
+  .paper-heading,.paper-part,.paper-row,.paper-meta tr,.annual-table tr{break-inside:avoid}
+  .annual-table thead{display:table-header-group}
+}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="wrap">
+    <div class="brand"><span class="brand-mark" data-icon="book"></span><div><strong>خطتي</strong><small>خطط تدريس الرياضيات</small></div></div>
+    <span class="preview-mark"><span data-icon="eye"></span> معاينة التصميم</span>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="mode-title">
+    <div><h1 id="mode-title">الخطة اليومية</h1><p id="mode-caption">خطّط للحصتين وراجع ورقة الدرس قبل طباعتها.</p></div>
+  </section>
+  <div class="workspace">
+    <div class="stack">
+      <section class="panel panel-body" id="plan-form"></section>
+      <section class="panel tool-panel" aria-labelledby="tool-heading">
+        <div class="panel-body">
+          <div class="panel-title"><span data-icon="file"></span><h2 id="tool-heading">أدوات الورقة</h2></div>
+          <div class="action-grid">
+            <button type="button" class="action primary full" data-action="preview"><span data-icon="eye"></span> معاينة الورقة</button>
+            <button type="button" class="action" data-action="print"><span data-icon="printer"></span> طباعة</button>
+            <button type="button" class="action" data-action="margins"><span data-icon="margins"></span> الهوامش</button>
+            <button type="button" class="action export full" data-action="export"><span data-icon="download"></span> تحميل خطة المادة كاملة</button>
+          </div>
+          <p class="feedback" id="feedback" role="status" hidden></p>
+        </div>
+      </section>
+    </div>
+    <section class="panel viewer">
+      <header class="viewer-header"><h2>معاينة الورقة</h2><span id="viewer-size">A4</span></header>
+      <div class="paper-stage" id="viewer"></div>
+    </section>
+  </div>
+</main>
+<nav class="dock" aria-label="أقسام خطتي">
+  <div class="tabs">
+    <button type="button" class="tab" data-mode="daily" aria-pressed="true"><span data-icon="book"></span> الخطة اليومية</button>
+    <button type="button" class="tab" data-mode="annual" aria-pressed="false"><span data-icon="calendar"></span> الخطة السنوية</button>
+  </div>
+</nav>
+<dialog id="dialog">
+  <div class="dialog-shell">
+    <header class="dialog-head"><h2 id="dialog-title"></h2><button class="close" type="button" aria-label="إغلاق" data-action="close"><span data-icon="close"></span></button></header>
+    <div class="dialog-body" id="dialog-body"></div>
+  </div>
+</dialog>
+<div id="print-stage" aria-hidden="true"></div>
+<script id="catalog" type="application/json">__CATALOG__</script>
+<script id="daily-content" type="application/json">__DAILY_CONTENT__</script>
+<script>
+'use strict';
+const catalog=JSON.parse(document.querySelector('#catalog').textContent);
+const source=JSON.parse(document.querySelector('#daily-content').textContent);
+const $=(q)=>document.querySelector(q);
+const grades=['الأول','الثاني','الثالث','الرابع','الخامس','السادس'];
+const months=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+const weekdays=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const styles={mixed:'نماذج متنوعة',explain:'شرح ومثال',explore:'استكشاف وتفسير',verify:'حلّ وتحقّق'};
+const burgundy=['#572743','#361629','#b77e66','#f0dce5'];
+const themes=[
+  ['burgundy-facets','المضلعات العنّابية',...burgundy],['burgundy-frame','الإطار النحاسي',...burgundy],
+  ['burgundy-rail','الشريط الجانبي',...burgundy],['burgundy-arch','القوس الوردي',...burgundy],
+  ['burgundy-diamond','المعينات',...burgundy],['burgundy-bands','الفواصل الشهرية',...burgundy],
+  ['burgundy-crest','الختم الدائري',...burgundy],['burgundy-formal','الطابع الرسمي',...burgundy],
+  ['burgundy-diagonal','الخطوط المائلة',...burgundy],['burgundy-wave','الموجة السفلية',...burgundy],
+  ['sapphire','الأزرق الملكي والفضي','#234681','#14274f','#acbed0','#e0e9f8'],
+  ['emerald','الزمردي والنحاسي','#195341','#132f2b','#b58062','#daeee4'],
+  ['lilac','البنفسجي والليلكي','#583e78','#312242','#a58bc1','#ede3f7'],
+  ['petrol','البترولي والنعناعي','#1c535b','#14333b','#81bfb2','#daeeeb'],
+  ['amber','العسلي والرملي','#744619','#492c17','#be8953','#f7e7c9'],
+  ['coral','المرجاني والطيني','#883e39','#552922','#cd9176','#f7dfd8']
+];
+const paths={
+ book:'M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 1 1 0-4h14M8 7h8m-8 4h6',
+ eye:'M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+ calendar:'M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM7 3v4m10-4v4M3 9h18m-13 5h1m3 0h1m3 0h1m-9 3h1m3 0h1',
+ school:'m2 10 10-5 10 5-10 5-10-5Zm4 2v5c2 1 4 2 6 2s4-1 6-2v-5m4-2v6',
+ layers:'m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5',
+ file:'M5 3h10l4 4v14H5zM14 3v5h5m-10 4h6m-6 4h6',
+ chevron:'m6 9 6 6 6-6',
+ printer:'M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6zM6 12h1',
+ margins:'M9 3H5a2 2 0 0 0-2 2v4m12-6h4a2 2 0 0 1 2 2v4M3 15v4a2 2 0 0 0 2 2h4m12-6v4a2 2 0 0 1-2 2h-4M9 9h6v6H9z',
+ download:'M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4',
+ close:'m6 6 12 12M18 6 6 18',
+ check:'m5 12 4 4L19 6',
+ sliders:'M4 7h16M4 17h16M8 4v6m8 4v6',
+ add:'M12 5v14M5 12h14'
+};
+const arabic=(v)=>String(v).replace(/\d/g,n=>'٠١٢٣٤٥٦٧٨٩'[Number(n)]);
+const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon=(name,className='')=>'<svg class="icon '+className+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"></path></svg>';
+const dateKey=(d)=>d.toISOString().slice(0,10);
+const dateObj=(d)=>new Date(d+'T00:00:00Z');
+const validDate=(d)=>!!d&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(dateObj(d).valueOf());
+const fullDate=(d)=>validDate(d)?arabic(dateObj(d).getUTCDate())+' '+months[dateObj(d).getUTCMonth()]+' '+arabic(dateObj(d).getUTCFullYear()):'اختيار التاريخ';
+const shortDate=(d)=>validDate(d)?arabic(dateObj(d).getUTCDate())+' '+months[dateObj(d).getUTCMonth()]:'ــــ';
+const gradeName=(k)=>'الصف '+grades[k-1]+' الابتدائي';
+const rowsFor=(g)=>catalog.filter(x=>x.grade===g);
+const chaptersFor=(g)=>[...new Map(rowsFor(g).map(x=>[x.chapter,x.chapterName])).entries()];
+const inChapter=(g,c)=>rowsFor(g).filter(x=>x.chapter===c);
+const firstLesson=(g,c)=>inChapter(g,c).find(x=>x.kind==='درس')??inChapter(g,c)[0];
+const lessonById=(id)=>catalog.find(l=>l.id===id);
+const day=86400000;
+const zero=()=>({top:0,right:0,bottom:0,left:0});
+const state={
+ mode:'daily',
+ daily:{grade:6,chapter:1,lesson:'6.1.3',first:'2026-12-13',second:'2026-12-14',teacher:'',group:'',style:'mixed',count:1,margins:zero(),expanded:false},
+ annual:{grade:6,start:'2026-10-01',end:'2027-04-30',days:new Set([0,1,2,3,4]),breaks:[],style:themes[0][0],margins:zero(),expanded:false}
+};
+const settings=()=>state[state.mode];
+let dialogChoice=null;
+const formatKeys=['top','right','bottom','left'];
+const marginNames={top:'أعلى',right:'يمين',bottom:'أسفل',left:'يسار'};
+
+function picker(key,label,value,glyph,wide=false){
+ return '<div class="field'+(wide?' full':'')+'"><span id="lbl-'+key+'">'+label+'</span><button class="picker" type="button" data-picker="'+key+'" aria-haspopup="dialog" aria-labelledby="lbl-'+key+' val-'+key+'">'+icon(glyph,'pick-icon')+'<span id="val-'+key+'" title="'+esc(value)+'">'+esc(value)+'</span>'+icon('chevron','chevron')+'</button></div>';
+}
+function dateField(key,label,value){
+ return '<label class="date"><span class="cal">'+icon('calendar')+'</span><span><span class="date-label">'+label+'</span><span class="date-value">'+esc(fullDate(value))+'</span></span><input type="date" aria-label="'+label+'" data-date="'+key+'" value="'+esc(value)+'"></label>';
+}
+function optionHeader(label){return '<summary>'+icon('sliders')+label+icon('chevron','tail')+'</summary>';}
+function renderForm(){
+ const s=settings(),daily=state.mode==='daily';
+ const header='<div class="panel-title">'+icon(daily?'file':'calendar')+'<h2>'+(daily?'إعداد ورقة الدرس':'إعداد العام الدراسي')+'</h2></div>';
+ const grade=picker('grade','الصف',gradeName(s.grade),'school',!daily);
+ let details;
+ if(daily){
+   details='<div class="fields">'+grade+picker('chapter','الفصل',chaptersFor(s.grade).find(q=>q[0]===s.chapter)[1],'layers')+
+     picker('lesson','موضوع الدرس',lessonById(s.lesson).title,'book',true)+'</div><div class="subdivider"></div>'+
+     '<div class="date-grid">'+dateField('first','تاريخ الحصة الأولى',s.first)+dateField('second','تاريخ الحصة الثانية',s.second)+'</div>'+
+     '<details class="options" '+(s.expanded?'open':'')+'>'+optionHeader('خيارات الورقة')+'<div class="fields">'+
+     '<label class="field"><span>اسم المعلم</span><input class="field-input" data-text="teacher" maxlength="80" value="'+esc(s.teacher)+'"></label>'+
+     '<label class="field"><span>الشعبة</span><input class="field-input" data-text="group" maxlength="40" value="'+esc(s.group)+'"></label>'+
+     picker('daily-style','نموذج الورقة',styles[s.style]??'عرض النماذج الثلاثة','layers')+
+     picker('count','عدد الأوراق',arabic(s.count),'file')+'</div></details>';
+ }else{
+   const theme=themes.find(t=>t[0]===s.style);
+   details='<div class="fields">'+grade+'</div><div class="subdivider"></div>'+
+     '<div class="date-grid">'+dateField('start','بداية الدوام',s.start)+dateField('end','نهاية الدوام',s.end)+'</div>'+
+     '<div class="fields" style="margin-top:11px">'+picker('annual-style','تصميم الورقة',theme[1],'layers',true)+'</div>'+
+     '<details class="options" '+(s.expanded?'open':'')+'>'+optionHeader('أيام التدريس والعطل')+'<div class="options-inner"><div class="weekdays">'+
+     weekdays.map((day,i)=>'<label class="weekday"><input type="checkbox" data-weekday="'+i+'" '+(s.days.has(i)?'checked':'')+'>'+day+'</label>').join('')+
+     '</div><div class="breaks">'+s.breaks.map((b,i)=>'<div class="break-row">'+
+       '<input class="field-input full" placeholder="اسم الفترة" aria-label="اسم الفترة" data-holiday-name="'+i+'" value="'+esc(b.name)+'">'+
+       dateField('break-'+i+'-start','من',b.start)+dateField('break-'+i+'-end','إلى',b.end)+
+       '<button class="text-button full" type="button" data-remove="'+i+'">حذف الفترة</button></div>').join('')+
+     '<button class="text-button" type="button" data-action="holiday">'+icon('add')+' إضافة عطلة</button></div></div></details>';
+ }
+ $('#plan-form').innerHTML=header+details;
+ const panel=$('#plan-form details');
+ if(panel)panel.addEventListener('toggle',()=>{s.expanded=panel.open;});
+}
+function paintStatic(){
+ document.querySelectorAll('[data-icon]').forEach(e=>{e.outerHTML=icon(e.dataset.icon);});
+}
+function setMode(mode){
+ state.mode=mode;
+ $('#mode-title').textContent=mode==='daily'?'الخطة اليومية':'الخطة السنوية';
+ $('#mode-caption').textContent=mode==='daily'
+   ?'خطّط للحصتين وراجع ورقة الدرس قبل طباعتها.'
+   :'وزّع موضوعات الرياضيات بين تاريخَي بداية الدوام ونهايته.';
+ document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===mode));
+ $('#feedback').hidden=true;
+ renderForm();
+ renderViewer();
+}
+const dialog=$('#dialog');
+const body=$('#dialog-body');
+function showDialog(title,html){
+ $('#dialog-title').textContent=title;
+ dialog.setAttribute('aria-labelledby','dialog-title');
+ body.innerHTML=html;
+ if(!dialog.open)dialog.showModal();
+ body.scrollTop=0;
+}
+function openPicker(key){
+ const s=settings();
+ let title,items,selected,search=false;
+ if(key==='grade'){title='اختر الصف';items=grades.map((_,i)=>[String(i+1),gradeName(i+1)]);selected=s.grade;}
+ if(key==='chapter'){title='اختر الفصل';items=chaptersFor(s.grade);selected=s.chapter;}
+ if(key==='lesson'){title='اختر موضوع الدرس';items=inChapter(s.grade,s.chapter).map(x=>[x.id,x.title]);selected=s.lesson;search=true;}
+ if(key==='daily-style'){title='نموذج الورقة';items=[...Object.entries(styles),['samples','عرض النماذج الثلاثة']];selected=s.style;}
+ if(key==='count'){title='عدد الأوراق';items=[1,3,6].map(x=>[x,arabic(x)]);selected=s.count;}
+ if(key==='annual-style'){
+   title='تصاميم الورقة السنوية';
+   items=themes.map(t=>[t[0],t[1],t[2],t[5]]);
+   showDialog(title,'<div class="gallery">'+items.map(([value,label,color,shade])=>'<button class="choice" type="button" aria-pressed="'+(value===s.style)+'" data-option="'+esc(value)+'"><span class="gallery-paper" style="--motif:'+color+';--shade:'+shade+'"></span><span>'+esc(label)+'</span></button>').join('')+'</div>');
+ }else{
+   showDialog(title,(search?'<input class="search" type="search" id="search-lesson" placeholder="ابحث في مواضيع الفصل" aria-label="ابحث في مواضيع الفصل">':'')+'<div class="choice-list" id="choices"></div>');
+   const filtered=(q)=>{
+     const query=q.trim().toLowerCase();
+     $('#choices').innerHTML=items.filter(x=>x[1].toLowerCase().includes(query)).map(([value,label])=>
+       '<button class="choice" type="button" aria-pressed="'+(String(value)===String(selected))+'" data-option="'+esc(value)+'">'+esc(label)+
+       (String(value)===String(selected)?icon('check'):'')+'</button>').join('')||'<p class="choice-status">لا توجد مواضيع مطابقة.</p>';
+   };
+   filtered('');
+   if(search)$('#search-lesson').addEventListener('input',e=>filtered(e.target.value));
+ }
+ dialogChoice=(value)=>{
+   if(key==='grade'){
+     s.grade=Number(value);
+     if(state.mode==='daily'){s.chapter=chaptersFor(s.grade)[0][0];s.lesson=firstLesson(s.grade,s.chapter).id;}
+   }
+   if(key==='chapter'){s.chapter=Number(value);s.lesson=firstLesson(s.grade,s.chapter).id;}
+   if(key==='lesson')s.lesson=value;
+   if(key==='daily-style'||key==='annual-style')s.style=value;
+   if(key==='count')s.count=Number(value);
+   dialog.close();
+   renderForm();
+   renderViewer();
+ };
+}
+function schedule(){
+ const s=state.annual,lessons=rowsFor(s.grade);
+ if(!validDate(s.start)||!validDate(s.end)||s.end<s.start)throw Error('اختَر بداية الدوام ونهايته بالترتيب الصحيح.');
+ if(!s.days.size)throw Error('اختر يومًا واحدًا على الأقل لتدريس المادة.');
+ const from=+dateObj(s.start),to=+dateObj(s.end);
+ if(to-from>370*day)throw Error('اختر فترة تقع ضمن عام دراسي واحد.');
+ const excluded=s.breaks.filter(b=>b.start||b.end||b.name);
+ if(excluded.some(b=>!validDate(b.start)||!validDate(b.end)||b.end<b.start))throw Error('أكمل تاريخَي كل عطلة بالترتيب الصحيح.');
+ const groups=new Map(),available=[];
+ for(let ts=from;ts<=to;ts+=day){
+   const d=new Date(ts),key=dateKey(d),wk=d.getUTCDay(),month=key.slice(0,7),week=dateKey(new Date(ts-wk*day));
+   if(!groups.has(month))groups.set(month,new Map());
+   const g=groups.get(month);
+   if(!g.has(week))g.set(week,{first:key,last:key,lessons:[],breaks:new Set(),available:0});
+   const row=g.get(week);
+   row.last=key;
+   if(!s.days.has(wk))continue;
+   const hits=excluded.filter(b=>b.start<=key&&b.end>=key);
+   if(hits.length){hits.forEach(b=>row.breaks.add(b.name.trim()||'عطلة'));continue;}
+   row.available++;available.push({row,key});
+ }
+ if(available.length<lessons.length)throw Error('المدة المتاحة '+arabic(available.length)+' يومًا وعدد الموضوعات '+arabic(lessons.length)+'. أضف أيام تدريس أو مدّد المدة.');
+ lessons.forEach((l,i)=>{
+   const slot=available[Math.floor((i+.5)*available.length/lessons.length)];
+   slot.row.lessons.push({lesson:l,date:slot.key});
+ });
+ return {groups,count:lessons.length,available:available.length};
+}
+function marginCss(m){
+ const values=formatKeys.map(k=>m[k]);
+ return '--paper-padding:'+values.map(x=>x*1.65+'px').join(' ')+';--print-padding:'+values.map(x=>x+'mm').join(' ');
+}
+const dailyModel=(l,style)=>{
+ if(l.id==='6.1.3')return source.integerAddition[style]??source.integerAddition.explain;
+ const activity=source.activities[l.domain]??source.activities.problem;
+ const examples={
+   explain:[['مثال محلول',l.example],['مثال من التدريب',l.practice]],
+   explore:[['مثال من التدريب',l.practice],['مثال محلول',l.example]],
+   verify:[['مثال من التقويم',l.assessment],['مثال محلول',l.example]]
+ };
+ return {
+   goal:l.goal||l.idea||l.title,idea:l.idea||l.title,materials:l.materials||'السبورة ودفتر التلميذ',
+   vocabulary:l.vocab||l.chapterName,warm:activity.warm,learn:'أعرض فكرة '+l.title+' وأناقش خطوات المثال.',
+   example:examples[style].find(x=>x[1])||['مثال',l.title],
+   check:l.practice||l.assessment||activity.talk,talk:activity.talk,reteach:activity.recover,
+   homework:'يحل التلاميذ تدريبًا من نشاط '+l.title+'.',
+   checkHomework:'أناقش إجابات الواجب مع التلاميذ وأراجع خطوات الحل.',
+   recover:activity.recover,solve:l.practice||'أطلب حل تمرين جديد من موضوع الدرس في دفاتر التلاميذ.',think:activity.think,
+   assessment:l.assessment||'يحل التلميذ تمرينًا قصيرًا ويشرح طريقة الحل.',extension:l.extension||'يعد التلميذ مسألة إضافية من فكرة الدرس.'
+ };
+};
+function meta(caption,values){
+ return '<table class="paper-meta"><thead><tr>'+caption.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody><tr>'+values.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr></tbody></table>';
+}
+const section=(label)=>'<div class="paper-part"><b>'+label+'</b></div>';
+const step=(label,value,example=false)=>'<div class="paper-row'+(example?' example':label?'':' flat')+'">'+(label?'<b>'+esc(label)+'</b>':'')+'<span>'+esc(value).replace(/\n/g,'<br>')+'</span></div>';
+const dailyStyle=(s,i)=>s.style==='mixed'?['explain','explore','verify'][i%3]:s.style==='samples'?'explain':s.style;
+function dailyPaper(l,s,style){
+ const m=dailyModel(l,style);
+ const index=arabic(l.chapter)+' / '+(l.lesson>0?arabic(l.lesson):l.kind);
+ const title=['اليوم والتاريخ','الصف والشعبة','الفصل والدرس','الحصة'];
+ const fields=(key,session)=>[fullDate(s[key]),gradeName(l.grade)+(s.group?' / '+s.group:''),index,session];
+ const subtitle=[styles[style],l.chapterName,s.teacher?'المعلّم '+s.teacher:'',l.book?'صفحة الكتاب '+arabic(l.book):''].filter(Boolean).join('  /  ');
+ return '<article class="paper" data-lesson="'+esc(l.id)+'" style="'+marginCss(s.margins)+'"><header class="paper-heading"><strong>الخطة اليومية لمادة الرياضيات</strong><h2>موضوع الدرس / '+esc(l.title)+'</h2><span class="paper-subtitle">'+esc(subtitle)+'</span></header>'+
+   meta(title,fields('first','الأولى'))+step('نتاجات التعلّم',m.goal)+step('فكرة الدرس',m.idea)+step('المواد والوسائل',m.materials)+step('المفردات',m.vocabulary)+
+   section('التهيئة')+step('',m.warm)+section('التدريس والشرح')+step('أتعلّم',m.learn)+step(m.example[0],m.example[1],true)+
+   step('أتأكّد',m.check)+step('أتحدّث',m.talk)+step('إعادة التعليم',m.reteach)+step('الواجب البيتي',m.homework)+
+   meta(title,fields('second','الثانية'))+section('التدريب')+step('تدقيق الواجب',m.checkHomework)+step('إعادة التعلّم',m.recover)+
+   step('أحلّ',m.solve)+step('أفكّر',m.think)+section('التقويم')+step('',m.assessment)+section('التوسعة')+step('',m.extension)+'</article>';
+}
+function annualPaper(limit){
+ const s=state.annual,result=schedule(),theme=themes.find(t=>t[0]===s.style);
+ let count=0;
+ const table=[...result.groups].flatMap(([month,weeks])=>[...weeks.values()].map((w,i)=>{
+   if(count++>=limit)return '';
+   const label=months[Number(month.slice(5))-1]+' '+arabic(month.slice(0,4));
+   const lessons=w.lessons.map(x=>esc(x.lesson.title)+' / '+esc(x.lesson.chapterName)+' / '+esc(shortDate(x.date)));
+   return '<tr><td>'+(i===0?label:'')+'</td><td>الأسبوع '+grades[i]+'<br>'+shortDate(w.first)+' – '+shortDate(w.last)+'</td><td>'+
+     (lessons.length?lessons.join('<br>'):(w.available?'مراجعة وتعويض':'لا توجد حصص'))+
+     (w.breaks.size?'<br>'+[...w.breaks].map(esc).join('<br>'):'')+'</td></tr>';
+ })).join('');
+ return '<article class="paper" style="'+marginCss(s.margins)+';--paper-accent:'+theme[2]+';--paper-deep:'+theme[3]+';--paper-trim:'+theme[4]+';--paper-shade:'+theme[5]+'">'+
+ '<div class="annual-motif"></div><header class="annual-heading"><h2>الخطة السنوية لمادة الرياضيات</h2><b>'+gradeName(s.grade)+'</b></header>'+
+ meta(['بداية الدوام','نهاية الدوام'],[fullDate(s.start),fullDate(s.end)])+
+ '<p style="padding:3px">'+arabic(result.count)+' موضوعًا على '+arabic(result.available)+' يومًا للتدريس</p>'+
+ '<table class="annual-table"><colgroup><col style="width:18%"><col style="width:22%"><col></colgroup><thead><tr><th>الشهر</th><th>الأسبوع</th><th>فقرات الخطة</th></tr></thead><tbody>'+table+'</tbody></table></article>';
+}
+function renderViewer(){
+ try{
+   const s=settings();
+   $('#viewer').innerHTML=state.mode==='daily'?dailyPaper(lessonById(s.lesson),s,dailyStyle(s,0)):annualPaper(9);
+   $('#feedback').hidden=true;
+ }catch(e){
+   $('#viewer').innerHTML='<div class="paper-empty">'+icon('calendar')+'<p>'+esc(e.message)+'</p></div>';
+ }
+}
+function feedback(message){
+ $('#feedback').textContent=message;$('#feedback').hidden=false;
+}
+function dailyPapers(full){
+ const s=state.daily,rows=rowsFor(s.grade),start=rows.findIndex(x=>x.id===s.lesson);
+ if(full)return rows.map((l,i)=>dailyPaper(l,s,dailyStyle(s,i))).join('');
+ if(s.style==='samples')return ['explain','explore','verify'].map(model=>dailyPaper(rows[start],s,model)).join('');
+ return rows.slice(start,start+s.count).map((l,i)=>dailyPaper(l,s,dailyStyle(s,i))).join('');
+}
+function printPlan(full=false){
+ try{
+   $('#print-stage').innerHTML=state.mode==='daily'?dailyPapers(full):annualPaper(Infinity);
+   dialog.close();
+   feedback('');
+   $('#feedback').hidden=true;
+   window.print();
+ }catch(e){feedback(e.message);}
+}
+function openPreview(){
+ try{
+   showDialog('معاينة الورقة','<div class="dialog-paper">'+(state.mode==='daily'?dailyPapers(false):annualPaper(12))+'</div>');
+ }catch(e){feedback(e.message);}
+}
+function exportDialogue(){
+ const s=settings();
+ const list=rowsFor(s.grade);
+ try{if(state.mode==='annual')schedule();}catch(e){feedback(e.message);return;}
+ showDialog('تحميل خطة المادة كاملة',
+   '<div class="export-detail"><strong>الرياضيات / '+gradeName(s.grade)+'</strong><small>'+arabic(list.length)+' موضوعًا مرتّبة حسب المنهج في ملف PDF واحد</small></div>'+
+   '<p class="context-line">'+(state.mode==='daily'?'يشمل الملف أوراق الخطة اليومية لجميع موضوعات الصف المختار.':'يشمل الملف التوزيع السنوي الكامل لجميع موضوعات الصف المختار.')+'</p>'+
+   '<ol class="export-list">'+list.slice(0,4).map(l=>'<li>'+esc(l.title)+'</li>').join('')+'</ol>'+
+   '<div class="export-actions"><button class="action export" type="button" data-action="export-confirm">'+icon('download')+' حفظ PDF للمعاينة</button></div>');
+}
+let marginDraft;
+function marginDialog(redraw=false){
+ if(!redraw)marginDraft={...settings().margins};
+ showDialog('هوامش الطباعة',
+   '<div class="controls">'+[[0,'بلا هوامش'],[5,'٥ ملم'],[10,'١٠ ملم']].map(([v,label])=>'<button class="choice" type="button" aria-pressed="'+formatKeys.every(k=>marginDraft[k]===v)+'" data-preset="'+v+'">'+label+'</button>').join('')+'</div>'+
+   formatKeys.map(k=>'<label class="margin-row"><span>'+marginNames[k]+'</span><input aria-label="هامش '+marginNames[k]+'" type="range" min="0" max="25" step="1" value="'+marginDraft[k]+'" data-margin="'+k+'"><output id="mm-'+k+'">'+arabic(marginDraft[k])+' ملم</output></label>').join('')+
+   '<button class="action primary" type="button" data-action="apply-margins">'+icon('check')+' تطبيق الهوامش</button>');
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');
+ if(!t)return;
+ if(t.dataset.mode){setMode(t.dataset.mode);window.scrollTo({top:0,behavior:'instant'});return;}
+ if(t.dataset.picker){openPicker(t.dataset.picker);return;}
+ if(t.dataset.option!==undefined){dialogChoice?.(t.dataset.option);return;}
+ if(t.dataset.preset!==undefined){formatKeys.forEach(k=>marginDraft[k]=Number(t.dataset.preset));marginDialog(true);return;}
+ if(t.dataset.remove!==undefined){state.annual.breaks.splice(Number(t.dataset.remove),1);renderForm();renderViewer();return;}
+ switch(t.dataset.action){
+   case 'preview':openPreview();break;
+   case 'print':printPlan();break;
+   case 'margins':marginDialog();break;
+   case 'apply-margins':settings().margins={...marginDraft};dialog.close();renderViewer();break;
+   case 'export':exportDialogue();break;
+   case 'export-confirm':printPlan(true);break;
+   case 'holiday':state.annual.breaks.push({name:'',start:'',end:''});renderForm();renderViewer();break;
+   case 'close':dialog.close();break;
+ }
+});
+document.addEventListener('input',e=>{
+ const t=e.target,s=settings();
+ if(t.dataset.date){
+   const parts=t.dataset.date.split('-');
+   if(parts[0]==='break')state.annual.breaks[Number(parts[1])][parts[2]]=t.value;
+   else s[t.dataset.date]=t.value;
+   t.parentElement.querySelector('.date-value').textContent=fullDate(t.value);
+   renderViewer();
+ }
+ if(t.dataset.weekday!==undefined){
+   const day=Number(t.dataset.weekday);
+   t.checked?state.annual.days.add(day):state.annual.days.delete(day);
+   renderViewer();
+ }
+ if(t.dataset.text){s[t.dataset.text]=t.value;renderViewer();}
+ if(t.dataset.holidayName!==undefined){state.annual.breaks[Number(t.dataset.holidayName)].name=t.value;renderViewer();}
+ if(t.dataset.margin){marginDraft[t.dataset.margin]=Number(t.value);$('#mm-'+t.dataset.margin).textContent=arabic(t.value)+' ملم';}
+});
+dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+window.addEventListener('afterprint',()=>$('#print-stage').replaceChildren());
+paintStatic();
+setMode('daily');
+</script>
+</body>
+</html>
