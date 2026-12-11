@@ -7,6 +7,40 @@ const apk = process.argv[2];
 assert.ok(apk, 'Pass a signed, debuggable APK to the Android launch test.');
 const adb = (...args) => execFileSync('adb', args, {encoding:'utf8',timeout:30000}).trim();
 
+function adbOutput(...args) {
+  try {
+    return adb(...args);
+  } catch (error) {
+    return String(error.stdout || error.stderr || '').trim();
+  }
+}
+
+function appCrash() {
+  const crash = adbOutput('logcat','-b','crash','-d','-v','brief');
+  return crash.includes(packageName) ? crash : '';
+}
+
+function androidProcess() {
+  const pid = adbOutput('shell','pidof',packageName).split(/\s+/)[0];
+  if (/^\d+$/.test(pid)) return pid;
+  const rows = adbOutput('shell','ps','-A','-o','PID,NAME').split('\n');
+  const process = rows.map(row => row.trim().split(/\s+/))
+    .find(([number,name]) => /^\d+$/.test(number) && name === packageName);
+  if (process) return process[0];
+  const crash = appCrash();
+  if (crash) {
+    const error = new Error('The installed app exited on startup:\n' + crash);
+    error.androidCrash = true;
+    throw error;
+  }
+  return '';
+}
+
+function launchApp() {
+  return adb('shell','am','start','-W','-a','android.intent.action.MAIN',
+    '-c','android.intent.category.LAUNCHER','-n',packageName+'/.MainActivity');
+}
+
 async function until(read, description) {
   const deadline = Date.now() + 45000;
   let previousError;
@@ -15,6 +49,7 @@ async function until(read, description) {
       const value = await read();
       if (value) return value;
     } catch (error) {
+      if (error.androidCrash) throw error;
       previousError = error;
     }
     await delay(500);
@@ -23,7 +58,7 @@ async function until(read, description) {
 }
 
 async function openInspector() {
-  const pid = await until(() => adb('shell','pidof','-s',packageName),'Android process');
+  const pid = await until(androidProcess,'Android process');
   adb('forward','tcp:9229','localabstract:webview_devtools_remote_'+pid);
   return until(async () => {
     const response = await fetch('http://127.0.0.1:9229/json/list');
@@ -70,8 +105,9 @@ function attach(address) {
 
 try {
   console.log(adb('install','-r',apk));
+  adb('logcat','-b','crash','-c');
   adb('shell','cmd','connectivity','airplane-mode','enable');
-  console.log(adb('shell','am','start','-W','-n',packageName+'/.MainActivity'));
+  console.log(launchApp());
   let inspector = attach(await openInspector());
   try {
     await until(() => inspector.run("document.querySelectorAll('.daily-session').length === 2"),'both daily sessions');
@@ -89,7 +125,7 @@ try {
     inspector.close();
   }
   adb('shell','am','force-stop',packageName);
-  adb('shell','am','start','-W','-n',packageName+'/.MainActivity');
+  console.log(launchApp());
   inspector = attach(await openInspector());
   try {
     await until(() => inspector.run("document.querySelectorAll('.daily-session').length === 2"),'relaunch');
@@ -100,6 +136,9 @@ try {
   }
   console.log('Android opened the APK offline, rendered both plans, and retained settings after restarting.');
 } catch (error) {
-  console.error(adb('logcat','-d','-t','130','AndroidRuntime:E','chromium:E','*:S'));
+  console.error(adbOutput('logcat','-b','crash','-d','-v','brief'));
+  console.error(adbOutput('logcat','-d','-t','2500','ActivityManager:I','ActivityTaskManager:I','AndroidRuntime:E','chromium:E','*:S')
+    .split('\n').filter(line => line.includes(packageName) || /AndroidRuntime|chromium/.test(line)).slice(-90).join('\n'));
+  console.error(adbOutput('shell','dumpsys','webviewupdate'));
   throw error;
 }
