@@ -27,7 +27,7 @@ void main() {
   });
 
   test('invalid dates, intervals, and insufficient teaching days are rejected', () {
-    for (final values in [
+    for (final values in <Map<String, dynamic>>[
       {},
       {'start': '2027-02-30', 'end': '2027-03-20'},
       {'start': '2027-04-05', 'end': '2027-04-01'},

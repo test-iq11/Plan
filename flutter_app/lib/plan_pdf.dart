@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -19,7 +17,7 @@ class PlanPdf {
   }
 
   static pw.Widget _text(String text, {double size = 9, bool bold = false, PdfColor? color}) =>
-    pw.Text(text, textAlign: pw.TextAlign.right, style: pw.TextStyle(
+    pw.Text(text, textDirection: pw.TextDirection.rtl, textAlign: pw.TextAlign.right, style: pw.TextStyle(
       fontSize: size, color: color, fontWeight: bold ? pw.FontWeight.bold : null,
       lineSpacing: 2.1,
     ));
@@ -114,7 +112,7 @@ class PlanPdf {
         children: [
           pw.TableRow(repeat: true, decoration: pw.BoxDecoration(color: main), children: [
             for (final title in ['فقرات الخطة', 'الأسبوع', 'الشهر'])
-              pw.Directionality(textDirection: pw.TextDirection.rtl, child: cell(title, header: true)),
+              cell(title, header: true),
           ]),
           for (final month in plan.months.entries)
             for (final (i, week) in month.value.indexed)
@@ -128,7 +126,7 @@ class PlanPdf {
                   'الأسبوع ${grades[i]}\n${week.range}',
                   '${months[month.key.month - 1]} ${number(month.key.year)}',
                 ].indexed)
-                  pw.Directionality(textDirection: pw.TextDirection.rtl, child: cell(value, emph: c > 0)),
+                  cell(value, emph: c > 0),
               ]),
         ],
       ),

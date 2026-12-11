@@ -181,8 +181,8 @@ class _PlanHomeState extends State<PlanHome> {
       toolbarHeight: 70,
       title: const Row(children: [
         DecoratedBox(
-          decoration: BoxDecoration(color: blue, borderRadius: BorderRadius.all(Radius.circular(13))),
-          child: Padding(padding: EdgeInsets.all(9), child: Icon(Icons.menu_book_rounded, color: Colors.white, size: 25)),
+          decoration: BoxDecoration(color: Color(0xff294ec6), borderRadius: BorderRadius.all(Radius.circular(13))),
+          child: Padding(padding: EdgeInsets.all(9), child: CustomPaint(size: Size(25, 25), painter: _BrandBook())),
         ),
         SizedBox(width: 10),
         Text('خطتي', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -456,4 +456,37 @@ class _HeroBanner extends StatelessWidget {
       Icon(annual ? Icons.calendar_view_month : Icons.auto_stories_outlined, color: const Color(0xffd5e3ff), size: 36),
     ])),
   );
+}
+
+class _BrandBook extends CustomPainter {
+  const _BrandBook();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+    final path = Path()
+      ..moveTo(4, 19)
+      ..lineTo(4, 5)
+      ..quadraticBezierTo(4, 3, 6, 3)
+      ..lineTo(20, 3)
+      ..lineTo(20, 21)
+      ..lineTo(6, 21)
+      ..cubicTo(3.34, 21, 3.34, 17, 6, 17)
+      ..lineTo(20, 17)
+      ..moveTo(8, 7)
+      ..lineTo(16, 7)
+      ..moveTo(8, 11)
+      ..lineTo(14, 11);
+    canvas.drawPath(path, Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.75
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _BrandBook oldDelegate) => false;
 }
