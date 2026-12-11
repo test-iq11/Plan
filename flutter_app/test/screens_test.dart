@@ -35,7 +35,7 @@ void main() {
     await tester.pumpAndSettle();
     final sample = AnnualPlan.example(6, catalog);
     final assignment = sample.months.values.expand((m) => m).expand((w) => w.items).first;
-    final topic = find.text(assignment.lesson.title);
+    final topic = find.byKey(ValueKey(assignment.lesson.id));
     await tester.scrollUntilVisible(topic, 260, scrollable: find.descendant(of: preview, matching: find.byType(Scrollable)));
     await tester.tap(topic);
     await tester.pumpAndSettle();

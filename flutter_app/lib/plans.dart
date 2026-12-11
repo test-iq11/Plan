@@ -90,9 +90,9 @@ class Lesson {
   String get chapterName => text('chapterName');
   int get grade => data['grade'] as int;
   int get chapter => data['chapter'] as int;
-  int get book => data['book'] as int;
-  int get record => data['record'] as int;
-  int get index => data['lesson'] as int;
+  int get book => data['book'] as int? ?? 0;
+  int get record => data['record'] as int? ?? 0;
+  int get index => data['lesson'] as int? ?? 0;
 }
 
 class Catalog {

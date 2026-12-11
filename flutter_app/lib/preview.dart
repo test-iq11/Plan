@@ -91,7 +91,7 @@ class _AnnualPreviewState extends State<AnnualPreview> {
                 for (final name in week.breaks)
                   Text(name, style: TextStyle(color: main, fontWeight: FontWeight.w700)),
                 for (final item in week.items)
-                  ListTile(contentPadding: EdgeInsets.zero, dense: true,
+                  ListTile(key: ValueKey(item.lesson.id), contentPadding: EdgeInsets.zero, dense: true,
                     trailing: const Icon(Icons.chevron_left),
                     textColor: deep, iconColor: main,
                     title: Text(item.lesson.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),

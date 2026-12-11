@@ -9,11 +9,9 @@ import 'plans.dart';
 class PlanPdf {
   static Future<pw.ThemeData>? _fonts;
   static Future<pw.ThemeData> _loadFonts() async {
-    final faces = await Future.wait([
-      rootBundle.load('assets/NotoSansArabic-Regular.ttf'),
-      rootBundle.load('assets/NotoSansArabic-Bold.ttf'),
-    ]);
-    return pw.ThemeData.withFont(base: pw.Font.ttf(faces[0]), bold: pw.Font.ttf(faces[1]));
+    final regular = await rootBundle.load('assets/NotoSansArabic-Regular.ttf');
+    final bold = await rootBundle.load('assets/NotoSansArabic-Bold.ttf');
+    return pw.ThemeData.withFont(base: pw.Font.ttf(regular), bold: pw.Font.ttf(bold));
   }
 
   static pw.Widget _text(String text, {double size = 9, bool bold = false, PdfColor? color}) =>
