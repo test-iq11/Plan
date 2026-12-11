@@ -3,7 +3,7 @@ name: Khattati Flutter fresh install
 on:
   push:
     branches: [flutter-232-fresh-install]
-    paths: ['.github/workflows/flutter-fresh-install.yml']
+    paths: ['.github/workflows/flutter-fresh-install.yml', 'flutter_app/tool/android_smoke.sh']
 
 permissions:
   actions: read
