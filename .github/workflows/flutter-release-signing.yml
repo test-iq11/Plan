@@ -1,0 +1,109 @@
+name: Sign and publish Khattati Flutter
+
+on:
+  push:
+    branches: [flutter-release-signing]
+    paths: ['.github/workflows/flutter-release-signing.yml', 'release_transfer/response.json']
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  package:
+    name: Verify the original signature and install the upgrade
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '48817608343'
+      BUILD_COMMIT: 'e145eafd7e0d0d4bbcd6764d13520aa4ba6fb6d3'
+      RELEASE_APK: Khattati-Flutter-2.3.0.apk
+      EXPECTED_CERT: bc02463f9e19566762aa439835a8f8076cada7f56efdf74b097c4f5a76af79ae
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read the APK from the tested Flutter build
+        run: |
+          test "$(gh run view "$BUILD_RUN" --json headSha --jq .headSha)" = "$BUILD_COMMIT"
+          test "$(gh run view "$BUILD_RUN" --json jobs --jq '[.jobs[].steps[] | select(.name == "Analyze and test the native screens and print data" or .name == "Build the universal Flutter release") | .conclusion] | length == 2 and all(. == "success")')" = true
+          gh run download "$BUILD_RUN" --name khattati-flutter-release-for-signing --dir "$RUNNER_TEMP/flutter-build"
+          unsigned="$RUNNER_TEMP/flutter-build/Khattati-Flutter-2.3.0-unsigned.apk"
+          printf 'KHATTATI_UNSIGNED '
+          python3 release_transfer/apk_v2.py "$unsigned"
+          if [[ -f release_transfer/response.json ]]; then
+            python3 release_transfer/apk_v2.py "$unsigned" \
+              --response release_transfer/response.json --out "$RUNNER_TEMP/$RELEASE_APK"
+          fi
+      - name: Set up Android tools for the update test
+        if: ${{ hashFiles('release_transfer/response.json') != '' }}
+        run: |
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          if [[ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            archive="$RUNNER_TEMP/android-command-line-tools.zip"
+            curl --fail --location --retry 3 --output "$archive" \
+              https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+            printf '5fdcc763663eefb86a5b8879697aa6088b041e70  %s\n' "$archive" | sha1sum --check
+            unzip -q "$archive" -d "$RUNNER_TEMP/android-command-line-tools"
+            mv "$RUNNER_TEMP/android-command-line-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          fi
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          set -o pipefail
+          sdkmanager "build-tools;35.0.1" emulator platform-tools "system-images;android-35;google_apis;x86_64"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$ANDROID_HOME" "$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          printf '%s\n' "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Validate the signed APK and update version 2.2.1
+        if: ${{ hashFiles('release_transfer/response.json') != '' }}
+        run: |
+          tools="$ANDROID_HOME/build-tools/35.0.1"
+          apk="$RUNNER_TEMP/$RELEASE_APK"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/flutter-cert.txt"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED_CERT" "$RUNNER_TEMP/flutter-cert.txt"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/flutter-apk-metadata.txt"
+          grep -F "package: name='iq.school.khattati.plan' versionCode='3' versionName='2.3.0'" "$RUNNER_TEMP/flutter-apk-metadata.txt"
+          grep -Fx "minSdkVersion:'26'" "$RUNNER_TEMP/flutter-apk-metadata.txt"
+          curl --fail --location --retry 3 \
+            'https://raw.githubusercontent.com/test-iq11/Plan/e167dcfa79174c6d61a89293ebe15ddd1014e546/downloads/Khattati-Android-2.2.1.apk' \
+            --output "$RUNNER_TEMP/Khattati-Android-2.2.1.apk"
+          image='system-images;android-35;google_apis;x86_64'
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --force --name khattati-flutter-update --package "$image" --device pixel_6
+          test -f "$ANDROID_AVD_HOME/khattati-flutter-update.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx khattati-flutter-update
+          accelerator=(-accel off)
+          if [[ -c /dev/kvm ]]; then
+            sudo chmod a+rw /dev/kvm
+            accelerator=(-accel on)
+          fi
+          "$ANDROID_HOME/emulator/emulator" "${accelerator[@]}" -avd khattati-flutter-update \
+            -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot > "$RUNNER_TEMP/flutter-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true; tail -n 50 "$RUNNER_TEMP/flutter-emulator.log"' EXIT
+          for attempt in {1..100}; do
+            kill -0 "$emulator_pid"
+            if [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; then
+              break
+            fi
+            sleep 3
+          done
+          test "$(timeout 5 adb shell getprop sys.boot_completed | tr -d "\r")" = 1
+          adb shell input keyevent 82
+          adb install "$RUNNER_TEMP/Khattati-Android-2.2.1.apk"
+          bash flutter_app/tool/android_smoke.sh "$apk"
+          tail_sha="$(sha256sum "$apk" | cut -d' ' -f1)"
+          printf 'KHATTATI_SIGNED_SHA256 %s\n' "$tail_sha"
+      - name: Publish the tested upgrade on GitHub
+        if: ${{ hashFiles('release_transfer/response.json') != '' }}
+        run: |
+          gh release create v2.3.0 "$RUNNER_TEMP/$RELEASE_APK" \
+            --target "$BUILD_COMMIT" --title 'خطتي 2.3.0 لتطبيق أندرويد' \
+            --notes 'تطبيق Flutter يعمل دون اتصال على أندرويد 8 فما بعد. يتضمن الخطتين اليومية والسنوية وطباعة أوراق A4.'
