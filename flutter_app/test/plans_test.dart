@@ -80,6 +80,27 @@ void main() {
     }
   });
 
+  test('per-side print margins persist and leave the physical A4 page size unchanged', () {
+    const margins = (top: 5, right: 11, bottom: 12, left: 3);
+    final daily = DailySettings(catalog, {'id': '6.1.3', 'margins': margins.toJson()});
+    final annual = AnnualSettings({'grade': 6, 'margins': margins.toJson()});
+    expect(DailySettings(catalog, daily.toJson()).margins, margins);
+    expect(AnnualSettings(annual.toJson()).margins, margins);
+    expect(DailySettings(catalog).margins, noPaperMargins);
+    expect(AnnualSettings().margins, noPaperMargins);
+    expect(readPaperMargins({'top': -2, 'right': 900}), (top: 0, right: 25, bottom: 0, left: 0));
+    final model = DailySheet.build(daily, catalog).first;
+    final paper = PaperLayout.daily(model).first;
+    final annualPapers = PaperLayout.annual(AnnualPlan.example(6, catalog), annual.paper, margins: annual.margins);
+    const pt = 72.0 / 25.4;
+    for (final page in [paper, ...annualPapers]) {
+      expect(page.contentBounds.left, closeTo(3 * pt, .01));
+      expect(page.contentBounds.top, closeTo(5 * pt, .01));
+      expect(a4.width - page.contentBounds.right, closeTo(11 * pt, .01));
+      expect(a4.height - page.contentBounds.bottom, closeTo(12 * pt, .01));
+    }
+  });
+
   test('daily and annual generate a real PDF without network or an Android print service', () async {
     final settings = DailySettings(catalog, {'id': '6.1.3', 'count': 3});
     final sheets = DailySheet.build(settings, catalog, samples: true);

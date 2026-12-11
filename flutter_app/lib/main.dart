@@ -144,7 +144,11 @@ class _PlanHomeState extends State<PlanHome> {
   void dailyPreview({bool samples = false}) {
     FocusScope.of(context).unfocus();
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-      DailyPreview(sheets: DailySheet.build(daily, catalog, samples: samples), samples: samples),
+      DailyPreview(
+        sheets: DailySheet.build(daily, catalog, samples: samples),
+        samples: samples,
+        onMargins: (value) => edit(() => daily.margins = value),
+      ),
     ));
   }
 
@@ -153,6 +157,8 @@ class _PlanHomeState extends State<PlanHome> {
     final selection = await Navigator.of(context).push<Assignment>(MaterialPageRoute(builder: (_) => AnnualPreview(
       plan: report,
       initialStyle: annual.paper,
+      initialMargins: annual.margins,
+      onMargins: (value) => edit(() => annual.margins = value),
       onStyle: (value) => edit(() => annual.paper = value),
     )));
     if (!mounted || selection == null) return;
@@ -245,7 +251,7 @@ class _PlanHomeState extends State<PlanHome> {
     final report = annualReport;
     final paper = tab == 0
         ? PaperLayout.daily(DailySheet.build(daily, catalog).first).first
-        : report == null ? null : PaperLayout.annual(report, annual.paper).first;
+        : report == null ? null : PaperLayout.annual(report, annual.paper, margins: annual.margins).first;
     if (paper == null) {
       return const FormCard(title: 'جدول الخطة السنوية', icon: Icons.calendar_month_outlined, children: [
         Text('حدّد تاريخَي الدوام وأيام تدريس الرياضيات ثم اضغط «توزيع الخطة».'),

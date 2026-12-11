@@ -11,13 +11,14 @@ import 'plans.dart';
 class PlanPdf {
   static final fullA4 = PdfPageFormat(PdfPageFormat.a4.width, PdfPageFormat.a4.height);
 
-  static Future<Uint8List> daily(List<DailySheet> sheets) => _make(
+  static Future<Uint8List> daily(List<DailySheet> sheets, {PaperMargins? margins}) => _make(
     'الخطة اليومية لمادة الرياضيات',
-    [for (final sheet in sheets) ...PaperLayout.daily(sheet)],
+    [for (final sheet in sheets) ...PaperLayout.daily(sheet, margins: margins)],
   );
 
-  static Future<Uint8List> annual(AnnualPlan plan, PaperStyle style) =>
-      _make('الخطة السنوية لمادة الرياضيات', PaperLayout.annual(plan, style));
+  static Future<Uint8List> annual(
+    AnnualPlan plan, PaperStyle style, {PaperMargins margins = noPaperMargins},
+  ) => _make('الخطة السنوية لمادة الرياضيات', PaperLayout.annual(plan, style, margins: margins));
 
   static Future<Uint8List> _make(String title, List<PlanPaper> pages) async {
     final document = pw.Document(title: title);

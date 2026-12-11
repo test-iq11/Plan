@@ -124,6 +124,27 @@ class Catalog {
   }
 }
 
+
+typedef PaperMargins = ({int top, int right, int bottom, int left});
+
+const noPaperMargins = (top: 0, right: 0, bottom: 0, left: 0);
+const maxPaperMargin = 25;
+
+PaperMargins uniformPaperMargins(int mm) => (top: mm, right: mm, bottom: mm, left: mm);
+
+PaperMargins readPaperMargins(Object? raw) {
+  final values = readMap(raw);
+  int side(String key) {
+    final mm = values[key];
+    return mm is int ? mm.clamp(0, maxPaperMargin).toInt() : 0;
+  }
+  return (top: side('top'), right: side('right'), bottom: side('bottom'), left: side('left'));
+}
+
+extension PaperMarginsJson on PaperMargins {
+  Map<String, int> toJson() => {'top': top, 'right': right, 'bottom': bottom, 'left': left};
+}
+
 class DailySettings {
   DailySettings(Catalog catalog, [Map<String, dynamic> raw = const {}])
     : lesson = catalog.byId[raw['id']] ?? catalog.byId['1.1.1']!,
@@ -132,7 +153,8 @@ class DailySettings {
       teacher = clipped(raw['teacher'], 80),
       group = clipped(raw['group'], 40),
       style = DailyStyle.values.where((s) => s.name == raw['style']).firstOrNull,
-      count = [1, 3, 6].contains(raw['count']) ? raw['count'] as int : 1;
+      count = [1, 3, 6].contains(raw['count']) ? raw['count'] as int : 1,
+      margins = readPaperMargins(raw['margins']);
 
   Lesson lesson;
   DateTime date;
@@ -141,10 +163,12 @@ class DailySettings {
   String group;
   DailyStyle? style;
   int count;
+  PaperMargins margins;
   Map<String, Object> toJson() => {
     'grade': lesson.grade, 'chapter': lesson.chapter, 'id': lesson.id,
     'date': dateKey(date), 'secondDate': secondDate == null ? '' : dateKey(secondDate!),
     'teacher': teacher, 'group': group, 'style': style?.name ?? 'mixed', 'count': count,
+    'margins': margins.toJson(),
   };
 }
 
@@ -172,17 +196,20 @@ class AnnualSettings {
       breaks = raw['breaks'] is List
           ? (raw['breaks'] as List).whereType<Map<String, dynamic>>().take(40).map(SchoolBreak.fromJson).toList()
           : [],
-      paper = paperStyles.firstWhere((p) => p.id == raw['paperStyle'], orElse: () => paperStyles.first);
+      paper = paperStyles.firstWhere((p) => p.id == raw['paperStyle'], orElse: () => paperStyles.first),
+      margins = readPaperMargins(raw['margins']);
   int grade;
   DateTime? start;
   DateTime? end;
   final Set<int> days;
   final List<SchoolBreak> breaks;
   PaperStyle paper;
+  PaperMargins margins;
   Map<String, Object> toJson() => {
     'grade': grade, 'start': start == null ? '' : dateKey(start!),
     'end': end == null ? '' : dateKey(end!), 'days': days.toList()..sort(),
     'breaks': breaks.map((b) => b.toJson()).toList(), 'paperStyle': paper.id,
+    'margins': margins.toJson(),
   };
 }
 

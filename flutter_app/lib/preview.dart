@@ -6,14 +6,16 @@ import 'package:printing/printing.dart';
 import 'daily_sheet.dart';
 import 'paper_gallery.dart';
 import 'paper_layout.dart';
+import 'paper_margins.dart';
 import 'plan_pdf.dart';
 import 'plans.dart';
 
 
 class DailyPreview extends StatefulWidget {
-  const DailyPreview({super.key, required this.sheets, this.samples = false});
+  const DailyPreview({super.key, required this.sheets, required this.onMargins, this.samples = false});
   final List<DailySheet> sheets;
   final bool samples;
+  final ValueChanged<PaperMargins> onMargins;
 
   @override
   State<DailyPreview> createState() => _DailyPreviewState();
@@ -21,7 +23,7 @@ class DailyPreview extends StatefulWidget {
 
 class _DailyPreviewState extends State<DailyPreview> {
   bool showPaper = true;
-  late final pages = [for (final sheet in widget.sheets) ...PaperLayout.daily(sheet)];
+  late PaperMargins margins = widget.sheets.first.settings.margins;
 
   @override
   Widget build(BuildContext context) => _PreviewScaffold(
@@ -32,13 +34,21 @@ class _DailyPreviewState extends State<DailyPreview> {
       const SizedBox(height: 8),
       _PdfActions(
         name: 'Khattati-Daily.pdf',
-        buildPdf: () => PlanPdf.daily(widget.sheets),
+        buildPdf: () => PlanPdf.daily(widget.sheets, margins: margins),
+        margins: margins,
+        onMargins: (value) {
+          setState(() => margins = value);
+          widget.onMargins(value);
+        },
         caption: widget.samples
             ? 'أمثلة النماذج الثلاثة للدرس المختار'
             : '${number(widget.sheets.length)} من الأوراق الجاهزة للطباعة',
       ),
     ]),
-    rows: showPaper ? [for (final page in pages) PaperPageCard(paper: page)]
+    rows: showPaper ? [
+      for (final sheet in widget.sheets)
+        for (final page in PaperLayout.daily(sheet, margins: margins)) PaperPageCard(paper: page),
+    ]
         : [for (final sheet in widget.sheets) _DailyPaper(sheet: sheet)],
   );
 }
@@ -64,10 +74,15 @@ class _PaperMode extends StatelessWidget {
 }
 
 class AnnualPreview extends StatefulWidget {
-  const AnnualPreview({super.key, required this.plan, required this.initialStyle, required this.onStyle});
+  const AnnualPreview({
+    super.key, required this.plan, required this.initialStyle, required this.initialMargins,
+    required this.onStyle, required this.onMargins,
+  });
   final AnnualPlan plan;
   final PaperStyle initialStyle;
+  final PaperMargins initialMargins;
   final ValueChanged<PaperStyle> onStyle;
+  final ValueChanged<PaperMargins> onMargins;
 
   @override
   State<AnnualPreview> createState() => _AnnualPreviewState();
@@ -75,6 +90,7 @@ class AnnualPreview extends StatefulWidget {
 
 class _AnnualPreviewState extends State<AnnualPreview> {
   late PaperStyle style = widget.initialStyle;
+  late PaperMargins margins = widget.initialMargins;
   bool showPaper = true;
   AnnualPlan get plan => widget.plan;
 
@@ -92,11 +108,18 @@ class _AnnualPreviewState extends State<AnnualPreview> {
         _PaperMode(showPaper: showPaper, otherLabel: 'الجدول',
           onChanged: (value) => setState(() => showPaper = value)),
         const SizedBox(height: 8),
-        _PdfActions(name: 'Khattati-Annual.pdf', buildPdf: () => PlanPdf.annual(plan, style),
+        _PdfActions(
+          name: 'Khattati-Annual.pdf',
+          buildPdf: () => PlanPdf.annual(plan, style, margins: margins),
+          margins: margins,
+          onMargins: (value) {
+            setState(() => margins = value);
+            widget.onMargins(value);
+          },
           caption: plan.sample ? 'مثال بتواريخ افتراضية' : 'الخطة السنوية جاهزة للطباعة'),
       ]),
       rows: showPaper
-          ? [for (final page in PaperLayout.annual(plan, style)) PaperPageCard(paper: page)]
+          ? [for (final page in PaperLayout.annual(plan, style, margins: margins)) PaperPageCard(paper: page)]
           : [
         _PaperCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _Heading('الخطة السنوية لمادة الرياضيات', gradeName(plan.grade), main),
@@ -172,10 +195,15 @@ class _PreviewScaffold extends StatelessWidget {
 }
 
 class _PdfActions extends StatefulWidget {
-  const _PdfActions({required this.name, required this.buildPdf, required this.caption});
+  const _PdfActions({
+    required this.name, required this.buildPdf, required this.caption,
+    required this.margins, required this.onMargins,
+  });
   final String name;
   final Future<Uint8List> Function() buildPdf;
   final String caption;
+  final PaperMargins margins;
+  final ValueChanged<PaperMargins> onMargins;
   @override
   State<_PdfActions> createState() => _PdfActionsState();
 }
@@ -209,6 +237,7 @@ class _PdfActionsState extends State<_PdfActions> {
     Text(widget.caption),
     const SizedBox(height: 6),
     Wrap(spacing: 8, runSpacing: 5, children: [
+      PaperMarginButton(margins: widget.margins, onChanged: widget.onMargins),
       FilledButton.icon(onPressed: busy ? null : () => action(share: false),
         icon: const Icon(Icons.print_outlined), label: const Text('طباعة A4')),
       OutlinedButton.icon(onPressed: busy ? null : () => action(share: true),

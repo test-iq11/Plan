@@ -25,23 +25,47 @@ class _Band {
   final _Draw draw;
 }
 
+
+const _pointsPerMillimeter = 72.0 / 25.4;
+
+class _PaperArea {
+  _PaperArea(PaperMargins margins) : bounds = Rect.fromLTRB(
+    margins.left * _pointsPerMillimeter,
+    margins.top * _pointsPerMillimeter,
+    a4.width - margins.right * _pointsPerMillimeter,
+    a4.height - margins.bottom * _pointsPerMillimeter,
+  );
+
+  final Rect bounds;
+  double get scale => bounds.width / a4.width;
+  double get layoutHeight => bounds.height / scale;
+}
+
 class PlanPaper {
-  const PlanPaper._(this.title, this._bands, this.page, this.accent);
+  const PlanPaper._(this.title, this._bands, this.page, this.accent, this._area);
   final String title;
   final List<_Band> _bands;
   final int page;
   final Color accent;
+  final _PaperArea _area;
+  Rect get contentBounds => _area.bounds;
 
   void draw(Canvas canvas) {
+    canvas.save();
     canvas.clipRect(Offset.zero & a4);
     canvas.drawColor(Colors.white, BlendMode.src);
+    canvas.translate(_area.bounds.left, _area.bounds.top);
+    canvas.scale(_area.scale);
+    final height = _area.layoutHeight;
+    canvas.clipRect(Rect.fromLTWH(0, 0, a4.width, height));
     var y = 0.0;
     for (final band in _bands) {
       band.draw(canvas, y);
       y += band.height;
     }
-    _fill(canvas, Rect.fromLTWH(0, a4.height - 3, a4.width, 3), accent);
-    _paintText(canvas, number(page), 11, a4.height - 15, a4.width - 22, size: 8, color: accent);
+    _fill(canvas, Rect.fromLTWH(0, height - 3, a4.width, 3), accent);
+    _paintText(canvas, number(page), 11, height - 15, a4.width - 22, size: 8, color: accent);
+    canvas.restore();
   }
 
   Future<ui.Image> rasterize({double scale = 3.5}) async {
@@ -76,7 +100,8 @@ class PaperPainter extends CustomPainter {
 }
 
 class PaperLayout {
-  static List<PlanPaper> daily(DailySheet sheet) {
+  static List<PlanPaper> daily(DailySheet sheet, {PaperMargins? margins}) {
+    final area = _PaperArea(margins ?? sheet.settings.margins);
     final color = Color(sheet.style.color);
     final data = sheet.metadata.where((e) => !['الصف', 'الفصل', 'الدرس', 'الشعبة'].contains(e.label));
     final title = _dailyTitle(sheet, data.map((e) => '${e.label}  ${e.text}').join('     '), color);
@@ -101,12 +126,15 @@ class PaperLayout {
       ];
     }
     final normal = layout(compact: false);
-    final fits = normal.fold(title.height, (height, band) => height + band.height) <= a4.height - _bottom;
+    final fits = normal.fold(title.height, (height, band) => height + band.height) <= area.layoutHeight - _bottom;
     final bands = fits ? normal : layout(compact: true);
-    return _pages(sheet.lesson.title, bands, title, _dailyTitle(sheet, '', color, continued: true), color);
+    return _pages(
+      sheet.lesson.title, bands, title, _dailyTitle(sheet, '', color, continued: true), color, area,
+    );
   }
 
-  static List<PlanPaper> annual(AnnualPlan plan, PaperStyle style) {
+  static List<PlanPaper> annual(AnnualPlan plan, PaperStyle style, {PaperMargins margins = noPaperMargins}) {
+    final area = _PaperArea(margins);
     final title = _annualTitle(plan, style, full: true);
     final next = _annualTitle(plan, style, full: false);
     final theme = Color(style.main);
@@ -114,7 +142,7 @@ class PaperLayout {
     var bands = <_Band>[title];
     var height = title.height;
     void finish() {
-      result.add(PlanPaper._('الخطة السنوية', bands, result.length + 1, theme));
+      result.add(PlanPaper._('الخطة السنوية', bands, result.length + 1, theme, area));
       bands = [next];
       height = next.height;
     }
@@ -123,7 +151,7 @@ class PaperLayout {
       final caption = '${months[month.key.month - 1]} ${number(month.key.year)}';
       for (final (i, week) in month.value.indexed) {
         var row = _week(caption, week, i, style, labelMonth: i == 0 || bands.length == 1);
-        if (height + row.height > a4.height - _bottom) {
+        if (height + row.height > area.layoutHeight - _bottom) {
           finish();
           row = _week(caption, week, i, style, labelMonth: true);
         }
@@ -131,7 +159,7 @@ class PaperLayout {
         height += row.height;
       }
     }
-    result.add(PlanPaper._('الخطة السنوية', bands, result.length + 1, theme));
+    result.add(PlanPaper._('الخطة السنوية', bands, result.length + 1, theme, area));
     return result;
   }
 
@@ -149,24 +177,26 @@ class PaperLayout {
         _cell(themes[i % themes.length], a4.width - 218, shade),
       ], line: Color(style.line), minimum: 45));
     }
-    return PlanPaper._(style.name, bands, 1, Color(style.main));
+    return PlanPaper._(style.name, bands, 1, Color(style.main), _PaperArea(noPaperMargins));
   }
 }
 
-List<PlanPaper> _pages(String title, List<_Band> source, _Band first, _Band next, Color accent) {
+List<PlanPaper> _pages(
+  String title, List<_Band> source, _Band first, _Band next, Color accent, _PaperArea area,
+) {
   final pages = <PlanPaper>[];
   var current = <_Band>[first];
   var y = first.height;
   for (final band in source) {
-    if (y + band.height > a4.height - _bottom && current.length > 1) {
-      pages.add(PlanPaper._(title, current, pages.length + 1, accent));
+    if (y + band.height > area.layoutHeight - _bottom && current.length > 1) {
+      pages.add(PlanPaper._(title, current, pages.length + 1, accent, area));
       current = [next];
       y = next.height;
     }
     current.add(band);
     y += band.height;
   }
-  pages.add(PlanPaper._(title, current, pages.length + 1, accent));
+  pages.add(PlanPaper._(title, current, pages.length + 1, accent, area));
   return pages;
 }
 
