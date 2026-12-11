@@ -15,14 +15,19 @@ jobs:
     timeout-minutes: 8
     env:
       GH_TOKEN: ${{ github.token }}
-      PAPER_RUN: '48826111804'
-      PAPERS_COMMIT: '25d817a2f9a35881fc847bb4986e531006480cb2'
+      PAPER_RUN: '48827818716'
+      PAPERS_COMMIT: '294f3f9f7b3e1c4e867e3ba3438ca506f48e5b12'
     steps:
       - uses: actions/checkout@v4
       - name: Publish the PDF samples produced by the Flutter tests
         run: |
           test "$(gh run view "$PAPER_RUN" --json headSha --jq .headSha)" = "$PAPERS_COMMIT"
           gh run download "$PAPER_RUN" --name khattati-a4-print-proofs --dir "$RUNNER_TEMP/a4"
+          for page in DAILY ANNUAL; do
+            printf 'KHATTATI_PAPER_PROOF_%s ' "$page"
+            base64 -w0 "$RUNNER_TEMP/a4/Khattati-$page.png"
+            printf '\n'
+          done
           git fetch origin print-proofs
           git switch --detach FETCH_HEAD
           mkdir -p previews
