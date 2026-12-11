@@ -11,7 +11,7 @@ permissions:
 jobs:
   preview:
     name: Verify and share the standalone design preview
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
@@ -29,12 +29,15 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/khattati-test" --no-save --no-package-lock playwright@1.51.1
           "$RUNNER_TEMP/khattati-test/node_modules/.bin/playwright" install chromium
           export NODE_PATH="$RUNNER_TEMP/khattati-test/node_modules"
-          PREVIEW_SCREENSHOTS="$RUNNER_TEMP/khattati-preview" node design_preview/test-preview.cjs "$RUNNER_TEMP/khattati-preview/Khattati-Design-Preview.html"
+          result=0
+          PREVIEW_SCREENSHOTS="$RUNNER_TEMP/khattati-preview" node design_preview/test-preview.cjs "$RUNNER_TEMP/khattati-preview/Khattati-Design-Preview.html" || result=$?
           for page in daily annual selector; do
+            test -f "$RUNNER_TEMP/khattati-preview/$page.png" || continue
             printf 'DESIGN_SCREENSHOT_%s ' "$page"
             base64 -w0 "$RUNNER_TEMP/khattati-preview/$page.png"
             printf '\n'
           done
+          exit "$result"
       - name: Publish the preview HTML file
         run: |
           tag=khattati-controls-preview-r1
