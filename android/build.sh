@@ -30,7 +30,11 @@ mkdir -p "$scratch/assets" "$scratch/generated" "$scratch/classes" "$scratch/dex
 cp "$repo_dir/index.html" "$repo_dir/Noto-LICENSE.txt" "$scratch/assets/"
 
 "$tools/aapt2" compile --dir "$android_dir/res" -o "$scratch/compiled.zip"
-"$tools/aapt2" link -I "$platform" --manifest "$android_dir/AndroidManifest.xml" \
+link_options=()
+if [[ "${KHATTATI_DEBUG_APK:-0}" == 1 ]]; then
+  link_options+=(--debug-mode)
+fi
+"$tools/aapt2" link "${link_options[@]}" -I "$platform" --manifest "$android_dir/AndroidManifest.xml" \
   --java "$scratch/generated" -A "$scratch/assets" -o "$scratch/base.apk" "$scratch/compiled.zip"
 
 mapfile -d '' -t sources < <(find "$android_dir/src" "$scratch/generated" -name '*.java' -print0)
