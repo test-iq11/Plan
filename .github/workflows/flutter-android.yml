@@ -34,10 +34,10 @@ jobs:
           flutter test
       - name: Install Android build tools
         run: |
-          export ANDROID_HOME="${ANDROID_HOME:-$RUNNER_TEMP/android-sdk}"
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
-          if ! command -v sdkmanager >/dev/null; then
+          if [[ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
             mkdir -p "$ANDROID_HOME/cmdline-tools"
             archive="$RUNNER_TEMP/android-command-line-tools.zip"
             curl --fail --location --retry 3 --output "$archive" \
@@ -60,6 +60,12 @@ jobs:
           unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk" | grep -Fx 'lib/arm64-v8a/libflutter.so'
           unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk" | grep -Fx 'lib/x86_64/libflutter.so'
           unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk" | grep -Fx 'assets/flutter_assets/assets/catalog.json'
+      - name: Keep the compiled release for distribution signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: khattati-flutter-release-for-signing
+          path: ${{ runner.temp }}/Khattati-Flutter-2.3.0-unsigned.apk
+          if-no-files-found: error
       - name: Install the release build offline in the Android emulator
         run: |
           signer="$ANDROID_HOME/build-tools/35.0.1/apksigner"
@@ -73,7 +79,13 @@ jobs:
             --out "$RUNNER_TEMP/flutter-qa.apk" "$RUNNER_TEMP/Khattati-Flutter-2.3.0-unsigned.apk"
           "$signer" verify --verbose "$RUNNER_TEMP/flutter-qa.apk"
           image='system-images;android-35;google_apis;x86_64'
-          printf 'no\n' | avdmanager create avd --name khattati-flutter-ci --package "$image"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --force --name khattati-flutter-ci --package "$image" --device pixel_6
+          test -f "$ANDROID_AVD_HOME/khattati-flutter-ci.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx khattati-flutter-ci
           accelerator=(-accel off)
           if [[ -c /dev/kvm ]]; then
             sudo chmod a+rw /dev/kvm
@@ -83,12 +95,13 @@ jobs:
             -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot > "$RUNNER_TEMP/flutter-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true; tail -n 50 "$RUNNER_TEMP/flutter-emulator.log"' EXIT
-          timeout 480 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          for attempt in {1..100}; do
+            kill -0 "$emulator_pid"
+            if [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; then
+              break
+            fi
+            sleep 3
+          done
+          test "$(timeout 5 adb shell getprop sys.boot_completed | tr -d "\r")" = 1
           adb shell input keyevent 82
           bash flutter_app/tool/android_smoke.sh "$RUNNER_TEMP/flutter-qa.apk"
-      - name: Keep the tested release for distribution signing
-        uses: actions/upload-artifact@v4
-        with:
-          name: khattati-flutter-release-for-signing
-          path: ${{ runner.temp }}/Khattati-Flutter-2.3.0-unsigned.apk
-          if-no-files-found: error
