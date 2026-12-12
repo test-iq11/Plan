@@ -29,7 +29,7 @@ void main() {
   test('all six schedules preserve curriculum order and exclude holidays', () {
     expect(catalog.lessons.length, 503);
     expect(catalog.byId.length, 503);
-    expect(paperStyles.map((style) => style.id).toSet(), hasLength(32));
+    expect(paperStyles.map((style) => style.id).toSet(), hasLength(47));
     expect(paperStyles.map((style) => style.motif).toSet(), hasLength(26));
     for (final grade in catalog.byGrade.keys) {
       final plan = AnnualPlan.example(grade, catalog);
@@ -69,6 +69,70 @@ void main() {
       expect(settings.lesson.id, lessons.last.id);
       expect(DailySheet.build(settings, catalog), hasLength(1));
     }
+  });
+
+  test('two worked examples then an independent check across every lesson and model', () {
+    final numberPattern = RegExp(r'[−+]?[٠-٩0-9]+(?:٫[٠-٩0-9]+)?');
+    String task(String s) {
+      final inputs = numberPattern.allMatches(s).take(2).map((m) => m[0]!).toList();
+      return inputs.length == 2
+          ? (inputs..sort()).join('/')
+          : s.split('؟').first.replaceAll(RegExp(r'[^ء-ي٠-٩0-9]'), '');
+    }
+
+    for (final lesson in catalog.lessons) {
+      final settings = DailySettings(catalog, {'id': lesson.id});
+      final variants = DailySheet.build(settings, catalog, samples: true);
+      expect(variants, hasLength(3));
+      for (final sheet in variants) {
+        final key = '${lesson.id} ${sheet.style.name}';
+        final examples = sheet.examples;
+        expect(examples.length, greaterThanOrEqualTo(2), reason: key);
+        expect(sheet.teaching.first.label, 'أتعلّم', reason: key);
+        expect(sheet.teaching.skip(1).take(examples.length), orderedEquals(examples), reason: key);
+        final check = sheet.teaching[examples.length + 1];
+        expect(check.label, 'أتأكّد', reason: key);
+        expect(check.text.trim(), isNotEmpty, reason: key);
+        for (final e in examples) {
+          expect(e.label, startsWith('مثال محلول'), reason: key);
+          expect(e.text.trim(), isNotEmpty, reason: key);
+          expect(e.text.trim().endsWith('؟'), isFalse, reason: key);
+        }
+        expect(
+          [...examples, check].map((e) => task(e.text)).toSet(),
+          hasLength(examples.length + 1),
+          reason: '$key ${[...examples, check]}',
+        );
+      }
+    }
+  });
+
+  test('the integer examples are from worked pages 14 and 15, never from the check exercises', () {
+    for (final sheet in DailySheet.build(DailySettings(catalog, {'id': '6.1.3'}), catalog, samples: true)) {
+      final examples = sheet.examples.map((e) => e.text).join(' ');
+      expect(examples, contains('الإطفاء'));
+      expect(examples, contains('غواصة'));
+      final check = sheet.teaching.firstWhere((e) => e.label == 'أتأكّد');
+      expect(check.text, contains('٢١'));
+      expect(examples, isNot(contains('٢١')));
+    }
+  });
+
+  test('new gallery contains both kinds of thumbnails and restores compatible choices', () async {
+    expect(paperStyles.where((s) => s.fullWidth), hasLength(16));
+    expect(paperStyles.any((s) => s.id == 'rainbow'), isFalse);
+    expect(AnnualSettings({'paperStyle': 'rainbow'}).paper, paperStyles.first);
+    expect(DailySettings(catalog, {'paperStyle': 'olive'}).paper.id, 'olive');
+    for (final style in paperStyles) {
+      for (final daily in [true, false]) {
+        final bytes = await rootBundle.load(style.thumbnail(daily));
+        expect(bytes.lengthInBytes, greaterThan(500));
+      }
+    }
+    final plan = AnnualPlan.example(6, catalog);
+    final first = PaperLayout.annual(plan, paperStyles.first, firstOnly: true);
+    expect(first, hasLength(1));
+    expect(PaperLayout.annual(plan, paperStyles.first).length, greaterThan(1));
   });
 
   test('invalid dates, intervals, and insufficient teaching days are rejected', () {

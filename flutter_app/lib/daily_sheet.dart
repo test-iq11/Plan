@@ -7,8 +7,11 @@ class DailySheet {
   DailySheet(this.lesson, this.style, DailySettings settings, Catalog catalog)
     : settings = DailySettings(catalog, settings.toJson()) {
     final activity = _activity(lesson, style, catalog.content);
+    final worked = _workedExamples(lesson, style, catalog);
     String field(String key) => activity[key] as String? ?? '';
-    final example = activity['example'] as List;
+    examples = [
+      for (final (i, item) in worked.indexed) entry('مثال محلول ${number(i + 1)}${item.label}', item.text),
+    ];
     metadata = [
       entry('الصف', gradeName(lesson.grade)),
       entry('الفصل', lesson.chapterName),
@@ -27,8 +30,8 @@ class DailySheet {
     warm = entry('التهيئة', field('warm'));
     teaching = [
       entry('أتعلّم', field('learn')),
-      entry(example[0] as String, example[1] as String),
-      entry('أتأكّد', field('check')),
+      ...examples,
+      entry('أتأكّد', _checkExercise(lesson, catalog, worked, field('check'))),
       entry('أتحدّث', field('talk')),
       entry('إعادة التعليم', field('reteach')),
       entry('الواجب البيتي', field('homework')),
@@ -45,7 +48,7 @@ class DailySheet {
   final Lesson lesson;
   final DailyStyle style;
   final DailySettings settings;
-  late final List<Entry> metadata, foundations, teaching, practice;
+  late final List<Entry> metadata, foundations, examples, teaching, practice;
   late final Entry warm;
 
   static List<DailySheet> build(
@@ -80,17 +83,6 @@ class DailySheet {
 
 Map<String, dynamic> _activity(Lesson lesson, DailyStyle style, Map<String, dynamic> content) {
   if (lesson.id == '6.1.3') return readMap(readMap(content['integerAddition'])[style.name]);
-  const keys = {
-    DailyStyle.explain: ['example', 'practice', 'assessment'],
-    DailyStyle.explore: ['practice', 'extension', 'example', 'assessment'],
-    DailyStyle.verify: ['assessment', 'example', 'practice'],
-  };
-  const labels = {
-    'example': 'مثال محلول',
-    'practice': 'مثال من التدريب',
-    'assessment': 'مثال من التقويم',
-    'extension': 'مثال من التوسعة',
-  };
   const goals = {
     'تمهيد': 'استطلاع المهارات السابقة قبل تدريس موضوعات الفصل.',
     'مراجعة الفصل': 'مراجعة مهارات الفصل وتفسير خطوات الحل.',
@@ -100,20 +92,8 @@ Map<String, dynamic> _activity(Lesson lesson, DailyStyle style, Map<String, dyna
   final activities = readMap(content['activities']);
   final flow = readMap(activities[lesson.text('domain')] ?? activities['problem']);
   final assessment = lesson.text('assessment').split('\n').where((line) => line.trim().isNotEmpty);
-  final practice = [
-    lesson.text('practice'),
-    ...assessment.take(1),
-    lesson.text('extension'),
-  ].firstWhere((text) => text.isNotEmpty, orElse: () => flow['talk'] as String);
-  final key = keys[style]!.where((k) => lesson.text(k).isNotEmpty).firstOrNull;
-  final example = key == null ? ['مثال تطبيقي', practice] : [labels[key]!, lesson.text(key)];
-  final check = practice == example[1]
-      ? assessment.firstWhere((line) => line != example[1], orElse: () => flow['talk'] as String)
-      : practice;
-  final solve = [
-    lesson.text('practice'),
-    ...assessment.skip(1),
-  ].where((value) => value.isNotEmpty && value != check && value != example[1]).firstOrNull;
+  final check = lesson.text('practice').isNotEmpty ? lesson.text('practice') : assessment.first;
+  final solve = assessment.skip(1).where((value) => value != check).firstOrNull;
   final title = lesson.title;
   String text(String key, String fallback) => lesson.text(key).isEmpty ? fallback : lesson.text(key);
   return {
@@ -123,9 +103,8 @@ Map<String, dynamic> _activity(Lesson lesson, DailyStyle style, Map<String, dyna
     'vocabulary': text('vocab', lesson.chapterName),
     'warm': flow['warm'],
     'learn': lesson.kind == 'درس'
-        ? 'أعرض طريقة الحل في درس «$title»، ثم أناقش سبب كل خطوة في المثال.'
+        ? 'أعرض طريقة الحل في درس «$title»، ثم أناقش خطوات المثالين.'
         : 'أوضّح طريقة التعامل مع نشاط «$title» في فصل «${lesson.chapterName}» وأراجع المهارة المستعملة.',
-    'example': example,
     'check': check,
     'talk': flow['talk'],
     'reteach': flow['recover'],
@@ -138,6 +117,107 @@ Map<String, dynamic> _activity(Lesson lesson, DailyStyle style, Map<String, dyna
       'assessment',
       'أطلب حل تمرين قصير مستقل من المهارة نفسها، مع تفسير خطوة واحدة في الحل.',
     ),
-    'extension': text('extension', 'يعدّ التلميذ مسألة جديدة من فكرة الدرس ويعرض طريقته للتحقق من الحل.'),
+    'extension': lesson.text('example').isEmpty
+        ? lesson.text('extension')
+        : _transfer(lesson.text('domain'), style),
   };
+}
+
+// Only worked material belongs in the explanation. The practice exercise is
+// reserved for أتأكّد, even when the teacher changes the teaching model.
+List<Entry> _workedExamples(Lesson lesson, DailyStyle style, Catalog catalog) {
+  if (lesson.id == '6.1.3') {
+    final material = readMap(catalog.content['integerAddition']);
+    Entry worked(DailyStyle model) {
+      final source = readMap(material[model.name])['example'] as List;
+      final page = switch (model) {
+        DailyStyle.explain => '  ص ١٤',
+        DailyStyle.explore => '  ص ١٥',
+        DailyStyle.verify => '  ص ١٤',
+      };
+      return entry(page, source[1] as String);
+    }
+
+    return [worked(style), worked(style == DailyStyle.explore ? DailyStyle.explain : DailyStyle.explore)];
+  }
+  if (lesson.text('example').isEmpty) {
+    // Chapter introductions, reviews and tests have no standalone worked pair.
+    final topics = catalog
+        .inChapter(lesson.grade, lesson.chapter)
+        .where((l) => l.text('example').isNotEmpty)
+        .toList();
+    final start = switch (lesson.kind) {
+      'تمهيد' => 0,
+      'مراجعة الفصل' => topics.length ~/ 2,
+      _ => topics.length - 1,
+    };
+    final results = <Entry>[];
+    final seen = <String>{};
+    for (final key in ['example', 'extension']) {
+      for (var i = 0; i < topics.length; i++) {
+        final value = topics[(start + style.index + i) % topics.length].text(key);
+        if (value.isNotEmpty && seen.add(_taskKey(value))) results.add(entry('', value));
+        if (results.length == 2) return results;
+      }
+    }
+    throw StateError('Missing chapter examples for ${lesson.id}');
+  }
+  final direct = entry('', lesson.text('example'));
+  // These applied problems include the solution, not just the question.
+  final applied = entry('', lesson.text('extension'));
+  return switch (style) {
+    DailyStyle.explain => [direct, applied],
+    DailyStyle.explore => [applied, direct],
+    DailyStyle.verify => [entry('', '${direct.text} أُبيّن كيف أتحقّق من النتيجة.'), applied],
+  };
+}
+
+// When the solved application is used in the explanation, ask for a new
+// application at the end rather than printing the solved one a second time.
+String _transfer(String domain, DailyStyle style) {
+  final task = switch (domain) {
+    'geometry' => 'أطلب تغيير أحد أبعاد الشكل أو موضعه وبيان ما يتغيّر وما يبقى ثابتاً.',
+    'place' => 'أطلب تبديل موقع رقمين في أحد الأعداد وشرح أثر ذلك في قيمة العدد.',
+    'measure' => 'أطلب تطبيق طريقة القياس على موقف من الصف وذكر وحدة القياس المناسبة.',
+    'fraction' => 'أطلب تمثيل كسر آخر برسم ثم تفسير ما يمثله كل جزء منه.',
+    'pattern' => 'أطلب تكوين نمط جديد وإخفاء عنصر منه ليكتشفه زميل ويشرح القاعدة.',
+    'data' => 'أطلب تغيير قيمة واحدة في البيانات وشرح أثرها في النتيجة.',
+    'problem' => 'أطلب تغيير معطى واحد في المسألة وحلّها من جديد مع توضيح الخطة.',
+    _ => 'أطلب تكوين مسألة جديدة من فكرة الدرس وتوضيح الحل برسم أو بأعداد مناسبة.',
+  };
+  return switch (style) {
+    DailyStyle.explain => task,
+    DailyStyle.explore => '$task يقارن التلميذ طريقته بطريقة زميله.',
+    DailyStyle.verify => '$task يبيّن التلميذ كيف تحقّق من إجابته.',
+  };
+}
+
+// A chapter assessment may ask about the very same quantities as a worked
+// example in a lesson. Prefer a separate exercise from that chapter.
+String _checkExercise(Lesson lesson, Catalog catalog, List<Entry> worked, String check) {
+  final used = worked.map((e) => _taskKey(e.text)).toSet();
+  bool eligible(String v) => v.isNotEmpty && !used.contains(_taskKey(v));
+  if (lesson.text('example').isNotEmpty && eligible(check)) return check;
+  final topics = catalog
+      .inChapter(lesson.grade, lesson.chapter)
+      .where((l) => l.text('practice').isNotEmpty)
+      .toList();
+  final offset = switch (lesson.kind) {
+    'تمهيد' => 0,
+    'مراجعة الفصل' => topics.length ~/ 2,
+    _ => topics.length - 1,
+  };
+  for (var i = 0; i < topics.length; i++) {
+    final exercise = topics[(offset + i) % topics.length].text('practice');
+    if (eligible(exercise)) return exercise;
+  }
+  return lesson.text('assessment').split('\n').firstWhere(eligible);
+}
+
+final _quantities = RegExp(r'[−+]?[٠-٩0-9]+(?:٫[٠-٩0-9]+)?');
+final _nonLetters = RegExp(r'[^ء-ي٠-٩0-9]');
+String _taskKey(String text) {
+  final inputs = _quantities.allMatches(text).map((m) => m[0]!).take(2).toList();
+  if (inputs.length == 2) return (inputs..sort()).join('/');
+  return text.split('؟').first.replaceAll(_nonLetters, '');
 }

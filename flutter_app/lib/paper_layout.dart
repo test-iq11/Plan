@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -11,7 +12,12 @@ const a4 = Size(595.28, 841.89);
 const paperFontFallback = ['KhattatiRoboto', 'KhattatiSymbols'];
 const _ink = Color(0xff222321);
 const _rules = Color(0xffb6b9b3);
-const _bottom = 24.0;
+// The two full-width ornaments share one 794 × 184 strip at 3x resolution.
+// Reserve separate space for the header and footer on every continuation page.
+const _headerHeight = 86.0;
+const _footerHeight = 52.5;
+double _bottom(PaperStyle style) => style.fullWidth ? _footerHeight + 3 : 24.0;
+
 typedef _Draw = void Function(Canvas canvas, double y);
 typedef _Cell = ({String text, double width, Color background, bool bold});
 
@@ -47,7 +53,7 @@ class PlanPaper {
   final _PaperArea _area;
   Rect get contentBounds => _area.bounds;
 
-  void draw(Canvas canvas) {
+  void draw(Canvas canvas, {ui.Image? ornament}) {
     canvas.save();
     canvas.clipRect(Offset.zero & a4);
     canvas.drawColor(Colors.white, BlendMode.src);
@@ -60,7 +66,25 @@ class PlanPaper {
       band.draw(canvas, y);
       y += band.height;
     }
-    if (style.motif.illustrated) {
+    if (style.fullWidth) {
+      if (ornament != null) {
+        final w = ornament.width.toDouble(), h = ornament.height.toDouble();
+        final split = h * 114 / 184;
+        final paint = Paint()..filterQuality = FilterQuality.medium;
+        canvas.drawImageRect(
+          ornament,
+          Rect.fromLTRB(0, 0, w, split),
+          Rect.fromLTWH(0, 0, a4.width, _headerHeight),
+          paint,
+        );
+        canvas.drawImageRect(
+          ornament,
+          Rect.fromLTRB(0, split, w, h),
+          Rect.fromLTWH(0, height - _footerHeight, a4.width, _footerHeight),
+          paint,
+        );
+      }
+    } else if (style.motif.illustrated) {
       Illustration(style).footer(canvas, a4.width, height);
     } else {
       _fill(canvas, Rect.fromLTWH(0, height - 3, a4.width, 3), accent);
@@ -69,10 +93,11 @@ class PlanPaper {
       canvas,
       number(page),
       11,
-      height - 15,
+      height - (style.fullWidth ? 25 : 15),
       a4.width - 22,
-      size: 8,
-      color: accent,
+      size: style.fullWidth ? 9 : 8,
+      bold: style.fullWidth,
+      color: ornament == null ? accent : Colors.white,
       align: TextAlign.center,
     );
     canvas.restore();
@@ -83,7 +108,12 @@ class PlanPaper {
     final width = (a4.width * scale).round();
     final height = (a4.height * scale).round();
     final canvas = Canvas(recorder)..scale(width / a4.width, height / a4.height);
-    draw(canvas);
+    final artwork = style.fullWidth ? await loadOrnament(style) : null;
+    try {
+      draw(canvas, ornament: artwork?.image);
+    } finally {
+      artwork?.dispose();
+    }
     final picture = recorder.endRecording();
     try {
       return await picture.toImage(width, height);
@@ -93,20 +123,48 @@ class PlanPaper {
   }
 }
 
+// Flutter's image cache shares decoded strips between pages in a course PDF.
+// Each listener owns one ImageInfo handle and releases it after use.
+ImageStream ornamentStream(PaperStyle style, {bool print = false}) => ResizeImage.resizeIfNeeded(
+  print ? null : 1191,
+  null,
+  AssetImage(style.artwork),
+).resolve(ImageConfiguration.empty);
+
+Future<ImageInfo> loadOrnament(PaperStyle style) {
+  final result = Completer<ImageInfo>();
+  final stream = ornamentStream(style, print: true);
+  late ImageStreamListener listener;
+  listener = ImageStreamListener(
+    (info, _) {
+      stream.removeListener(listener);
+      result.complete(info);
+    },
+    onError: (Object error, StackTrace? trace) {
+      stream.removeListener(listener);
+      result.completeError(error, trace);
+    },
+  );
+  stream.addListener(listener);
+  return result.future;
+}
+
 class PaperPainter extends CustomPainter {
-  const PaperPainter(this.paper);
+  const PaperPainter(this.paper, [this.ornament]);
+  final ui.Image? ornament;
   final PlanPaper paper;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / a4.width, size.height / a4.height);
-    paper.draw(canvas);
+    paper.draw(canvas, ornament: ornament);
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(PaperPainter oldDelegate) => paper != oldDelegate.paper;
+  bool shouldRepaint(PaperPainter oldDelegate) =>
+      paper != oldDelegate.paper || ornament != oldDelegate.ornament;
 }
 
 class PaperLayout {
@@ -128,8 +186,13 @@ class PaperLayout {
         _combine([_session(sheet, style, second: false), ...foundations]),
         _combine([section('١   التهيئة'), step(sheet.warm, label: false)]),
         _combine([section('٢   التدريس (الشرح والتفسير)'), step(sheet.teaching.first)]),
-        for (final (i, item) in sheet.teaching.skip(1).indexed) step(item, example: i == 0, ink: color),
-        _combine([_session(sheet, style, second: true), section('٣   التدريب'), step(sheet.practice.first)]),
+        for (final (i, item) in sheet.teaching.skip(1).indexed)
+          step(item, example: i < sheet.examples.length, ink: color),
+        _combine([
+          _session(sheet, style, second: true),
+          section('٣   التدريب'),
+          step(sheet.practice.first),
+        ]),
         for (final item in sheet.practice.skip(1).take(3)) step(item),
         _combine([section('٤   التقويم'), step(sheet.practice[4], label: false)]),
         _combine([section('٥   التوسعة'), step(sheet.practice[5], label: false)]),
@@ -138,7 +201,8 @@ class PaperLayout {
 
     final normal = layout(compact: false);
     final fits =
-        normal.fold(title.height, (height, band) => height + band.height) <= area.layoutHeight - _bottom;
+        normal.fold(title.height, (height, band) => height + band.height) <=
+        area.layoutHeight - _bottom(style);
     final bands = fits ? normal : layout(compact: true);
     return _pages(
       sheet.lesson.title,
@@ -150,7 +214,12 @@ class PaperLayout {
     );
   }
 
-  static List<PlanPaper> annual(AnnualPlan plan, PaperStyle style, {PaperMargins margins = noPaperMargins}) {
+  static List<PlanPaper> annual(
+    AnnualPlan plan,
+    PaperStyle style, {
+    PaperMargins margins = noPaperMargins,
+    bool firstOnly = false,
+  }) {
     final area = _PaperArea(margins);
     final title = _annualTitle(plan, style, full: true);
     final next = _annualTitle(plan, style, full: false);
@@ -168,8 +237,9 @@ class PaperLayout {
       final caption = '${months[month.key.month - 1]} ${number(month.key.year)}';
       for (final (i, week) in month.value.indexed) {
         var row = _week(caption, week, i, style, labelMonth: i == 0 || bands.length == 1);
-        if (height + row.height > area.layoutHeight - _bottom) {
+        if (height + row.height > area.layoutHeight - _bottom(style)) {
           finish();
+          if (firstOnly) return result;
           row = _week(caption, week, i, style, labelMonth: true);
         }
         bands.add(row);
@@ -200,7 +270,7 @@ class PaperLayout {
             _cell(themes[i % themes.length], a4.width - 218, shade),
           ],
           line: Color(style.line),
-          minimum: 45,
+          minimum: style.fullWidth ? 40 : 45,
         ),
       );
     }
@@ -220,7 +290,7 @@ List<PlanPaper> _pages(
   var current = <_Band>[first];
   var y = first.height;
   for (final band in source) {
-    if (y + band.height > area.layoutHeight - _bottom && current.length > 1) {
+    if (y + band.height > area.layoutHeight - _bottom(accent) && current.length > 1) {
       pages.add(PlanPaper._(title, current, pages.length + 1, accent, area));
       current = [next];
       y = next.height;
@@ -253,14 +323,18 @@ _Band _dailyTitle(DailySheet sheet, String metadata, PaperStyle style, {bool con
     if (metadata.isNotEmpty) metadata,
   ].join('     ');
   final detailHeight = _height(details, a4.width - 24, size: 8.8, bold: false);
-  final base = illustrated ? 0.0 : 18.0;
+  final base = style.fullWidth
+      ? _headerHeight
+      : illustrated
+      ? 0.0
+      : 18.0;
   final headerHeight = base + 39 + titleHeight;
   return _Band(headerHeight + detailHeight + 7, (canvas, y) {
     canvas.save();
     canvas.translate(0, y);
     final art = illustrated ? headerHeight : base;
     canvas.clipRect(Rect.fromLTWH(0, 0, a4.width, art));
-    PaperArt(style).paint(canvas, Size(a4.width, art));
+    if (!style.fullWidth) PaperArt(style).paint(canvas, Size(a4.width, art));
     canvas.restore();
     _paintText(
       canvas,
@@ -325,7 +399,8 @@ _Band _session(DailySheet sheet, PaperStyle style, {required bool second}) {
 }
 
 _Band _pair(Entry start, Entry end, PaperStyle style) => _grid([
-  for (final item in [start, end]) _cell('${item.label}  /  ${item.text}', a4.width / 2, Color(style.light)),
+  for (final item in [start, end])
+    _cell('${item.label}  /  ${item.text}', a4.width / 2, Color(style.light)),
 ], line: Color(style.line));
 
 _Band _section(String title, PaperStyle style, {required bool compact}) {
@@ -402,7 +477,32 @@ _Band _step(
   });
 }
 
-_Band _annualCover(String grade, PaperStyle style) => style.motif.illustrated
+_Band _annualCover(String grade, PaperStyle style) => style.fullWidth
+    ? _Band(_headerHeight + 52, (canvas, y) {
+        _paintText(
+          canvas,
+          'الخطة السنوية لمادة الرياضيات',
+          11,
+          y + _headerHeight + 3,
+          a4.width - 22,
+          size: 16,
+          bold: true,
+          color: Color(style.deep),
+          align: TextAlign.center,
+        );
+        _paintText(
+          canvas,
+          grade,
+          11,
+          y + _headerHeight + 26,
+          a4.width - 22,
+          size: 13,
+          bold: true,
+          color: Color(style.main),
+          align: TextAlign.center,
+        );
+      })
+    : style.motif.illustrated
     ? _Band(81, (canvas, y) {
         canvas.save();
         canvas.translate(0, y);

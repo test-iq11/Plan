@@ -270,16 +270,6 @@ class Illustration {
         polygon([61, 41, 112, 10, 90, 63], ink);
         polygon([28, 29, 112, 10, 51, 35], mid);
         star(92, 71, 5, gold);
-      case Motif.rainbow:
-        final colors = [base, ink, gold, const Color(0xff68c4ad), const Color(0xff699ae0)];
-        for (int i = 0; i < 5; i++) {
-          ring(10, 80, 81 - i * 11.0, colors[i], 9);
-        }
-        for (final v in [const Offset(60, 76), const Offset(80, 68), const Offset(99, 79)]) {
-          dot(v.dx, v.dy, 16, Colors.white);
-        }
-        star(86, 16, 9, gold);
-        star(108, 34, 5, base);
       case Motif.dunes:
         dot(62, 38, 25, ink);
         for (int j = 0; j < 3; j++) {

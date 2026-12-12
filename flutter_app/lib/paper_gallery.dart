@@ -4,14 +4,55 @@ import 'paper_layout.dart';
 import 'daily_sheet.dart';
 import 'plans.dart';
 
-class PaperThumbnail extends StatelessWidget {
+class PaperThumbnail extends StatefulWidget {
   const PaperThumbnail({super.key, required this.paper});
   final PlanPaper paper;
 
   @override
+  State<PaperThumbnail> createState() => _PaperThumbnailState();
+}
+
+class _PaperThumbnailState extends State<PaperThumbnail> {
+  ImageStream? stream;
+  ImageInfo? artwork;
+  late final listener = ImageStreamListener((next, synchronous) {
+    artwork?.dispose();
+    artwork = next;
+    if (!synchronous && mounted) setState(() {});
+  });
+
+  void changeStyle() {
+    stream?.removeListener(listener);
+    artwork?.dispose();
+    artwork = null;
+    final style = widget.paper.style;
+    stream = style.fullWidth ? ornamentStream(style) : null;
+    stream?.addListener(listener);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    changeStyle();
+  }
+
+  @override
+  void didUpdateWidget(PaperThumbnail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.paper.style != widget.paper.style) changeStyle();
+  }
+
+  @override
+  void dispose() {
+    stream?.removeListener(listener);
+    artwork?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => AspectRatio(
     aspectRatio: a4.width / a4.height,
-    child: ClipRect(child: CustomPaint(painter: PaperPainter(paper))),
+    child: ClipRect(child: CustomPaint(painter: PaperPainter(widget.paper, artwork?.image))),
   );
 }
 
@@ -138,7 +179,12 @@ class _GalleryState extends State<_Gallery> {
     if (widget.daily != null)
       return PaperLayout.daily(widget.daily!, paper: s, margins: widget.margins).first;
     if (widget.annual != null)
-      return PaperLayout.annual(widget.annual!, s, margins: widget.margins ?? noPaperMargins).first;
+      return PaperLayout.annual(
+        widget.annual!,
+        s,
+        margins: widget.margins ?? noPaperMargins,
+        firstOnly: true,
+      ).first;
     return PaperLayout.annualSample(s);
   });
   @override
@@ -146,9 +192,10 @@ class _GalleryState extends State<_Gallery> {
     final items = paperStyles
         .where(
           (s) => switch (filter) {
-            1 => s.motif.illustrated,
-            2 => !s.motif.illustrated && !s.id.startsWith('burgundy-'),
-            3 => s.id.startsWith('burgundy-'),
+            1 => s.fullWidth,
+            2 => s.motif.illustrated,
+            3 => !s.fullWidth && !s.motif.illustrated && !s.id.startsWith('burgundy-'),
+            4 => s.id.startsWith('burgundy-'),
             _ => true,
           },
         )
@@ -165,7 +212,7 @@ class _GalleryState extends State<_Gallery> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 children: [
-                  for (final (i, label) in ['الكل', 'زخارف جديدة', 'ملوّنة', 'عنّابية'].indexed)
+                  for (final (i, label) in ['الكل', 'بعرض الورقة', 'زخارف', 'ملوّنة', 'عنّابية'].indexed)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 7),
                       child: ChoiceChip(
@@ -199,74 +246,72 @@ class _GalleryState extends State<_Gallery> {
                 itemCount: items.length,
                 itemBuilder: (context, index) {
                   final s = items[index], selected = widget.current == s;
-                  return TweenAnimationBuilder<double>(
-                    tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1.0 : 0.0, end: 1.0),
-                    duration: Duration(milliseconds: 240 + index % 4 * 45),
-                    curve: Curves.easeOutCubic,
-                    builder: (_, v, child) => Transform.translate(
-                      offset: Offset(0, 14 * (1 - v)),
-                      child: Opacity(opacity: v, child: child),
-                    ),
-                    child: Material(
-                      clipBehavior: Clip.antiAlias,
-                      color: selected ? colors.primaryContainer : colors.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(17),
-                        side: BorderSide(
-                          color: selected ? colors.primary : colors.outlineVariant,
-                          width: selected ? 2 : 1,
-                        ),
+                  // The grid uses small offline proofs. Lay out the user's actual lesson
+                  // only in detail view, never while the grid is scrolling.
+                  return Material(
+                    clipBehavior: Clip.antiAlias,
+                    color: selected ? colors.primaryContainer : colors.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(17),
+                      side: BorderSide(
+                        color: selected ? colors.primary : colors.outlineVariant,
+                        width: selected ? 2 : 1,
                       ),
-                      child: InkWell(
-                        onTap: () async {
-                          final chosen = await Navigator.of(context).push<PaperStyle>(
-                            MaterialPageRoute(
-                              builder: (_) => _DesignDetail(styles: items, initial: index, paper: paper),
-                            ),
-                          );
-                          if (context.mounted && chosen != null) Navigator.of(context).pop(chosen);
-                        },
-                        child: Stack(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(10, 12, 10, 9),
-                              child: Column(
-                                children: [
-                                  Expanded(
-                                    child: Center(
-                                      child: Hero(
-                                        tag: s.id,
-                                        child: _Artwork(paper: paper(s)),
+                    ),
+                    child: InkWell(
+                      onTap: () async {
+                        final chosen = await Navigator.of(context).push<PaperStyle>(
+                          MaterialPageRoute(
+                            builder: (_) => _DesignDetail(styles: items, initial: index, paper: paper),
+                          ),
+                        );
+                        if (context.mounted && chosen != null) Navigator.of(context).pop(chosen);
+                      },
+                      child: Stack(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 12, 10, 9),
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: Center(
+                                    child: AspectRatio(
+                                      aspectRatio: a4.width / a4.height,
+                                      child: Image.asset(
+                                        s.thumbnail(widget.daily != null),
+                                        filterQuality: FilterQuality.low,
+                                        fit: BoxFit.contain,
+                                        excludeFromSemantics: true,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      s.name,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: selected ? colors.onPrimaryContainer : colors.onSurface,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (selected)
-                              PositionedDirectional(
-                                top: 6,
-                                start: 6,
-                                child: CircleAvatar(
-                                  backgroundColor: colors.primary,
-                                  radius: 12,
-                                  child: Icon(Icons.check_rounded, color: colors.onPrimary, size: 18),
                                 ),
+                                const SizedBox(height: 8),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    s.name,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: selected ? colors.onPrimaryContainer : colors.onSurface,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (selected)
+                            PositionedDirectional(
+                              top: 6,
+                              start: 6,
+                              child: CircleAvatar(
+                                backgroundColor: colors.primary,
+                                radius: 12,
+                                child: Icon(Icons.check_rounded, color: colors.onPrimary, size: 18),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ),
                   );
@@ -323,6 +368,7 @@ class _DesignDetailState extends State<_DesignDetail> {
       ),
       body: PageView.builder(
         controller: pages,
+        allowImplicitScrolling: true,
         itemCount: widget.styles.length,
         onPageChanged: (n) => setState(() => index = n),
         itemBuilder: (context, i) {
@@ -336,10 +382,7 @@ class _DesignDetailState extends State<_DesignDetail> {
                   onTap: () => Navigator.of(
                     context,
                   ).push<void>(MaterialPageRoute(builder: (_) => _ZoomPaper(paper: widget.paper(style)))),
-                  child: Hero(
-                    tag: style.id,
-                    child: _Artwork(paper: widget.paper(style)),
-                  ),
+                  child: _Artwork(paper: widget.paper(style)),
                 ),
               ),
             ),
@@ -360,7 +403,7 @@ class _DesignDetailState extends State<_DesignDetail> {
                     onPressed: index == 0
                         ? null
                         : () => pages.previousPage(
-                            duration: const Duration(milliseconds: 280),
+                            duration: const Duration(milliseconds: 210),
                             curve: Curves.easeOut,
                           ),
                     tooltip: 'التصميم السابق',
@@ -371,7 +414,7 @@ class _DesignDetailState extends State<_DesignDetail> {
                     onPressed: index == widget.styles.length - 1
                         ? null
                         : () => pages.nextPage(
-                            duration: const Duration(milliseconds: 280),
+                            duration: const Duration(milliseconds: 210),
                             curve: Curves.easeOut,
                           ),
                     tooltip: 'التصميم التالي',

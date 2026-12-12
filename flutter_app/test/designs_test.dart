@@ -110,6 +110,18 @@ void main() {
 
       await tap('تصميم الورقة');
       await snap('gallery');
+      expect(find.descendant(of: find.byType(GridView), matching: find.byType(Image)), findsWidgets);
+      await tap('بعرض الورقة');
+      await tap('ديوان الذهب');
+      await tester.tap(find.byTooltip('التصميم التالي'));
+      await tester.pumpAndSettle();
+      expect(find.text('الكتاب الزمردي'), findsOneWidget);
+      await snap('wide');
+      await tap('اعتماد هذا التصميم');
+      expect(store.daily.paper.id, 'jade');
+      expect(store.annual.paper.id, 'olive');
+      await tap('تصميم الورقة');
+      await tap('زخارف');
       await tap('بستان الياسمين');
       await snap('detail');
       await tap('اعتماد هذا التصميم');
@@ -118,6 +130,7 @@ void main() {
       await tap('الخطة السنوية');
       await snap('annual');
       await tap('تصميم الورقة');
+      await tap('زخارف');
       await tap('مدارات النجوم');
       await tap('اعتماد هذا التصميم');
       expect(store.annual.paper.id, 'orbits');

@@ -68,16 +68,16 @@ enum Motif {
   olive,
   fan,
   flights,
-  rainbow,
   dunes,
   compass,
   peacock,
   sakura,
   aurora,
   mosaic,
-  lotus;
+  lotus,
+  folio;
 
-  bool get illustrated => index >= Motif.tide.index;
+  bool get illustrated => index >= Motif.tide.index && this != Motif.folio;
 }
 
 class PaperStyle {
@@ -86,6 +86,9 @@ class PaperStyle {
   final String name;
   final Motif motif;
   final List<int> colors;
+  bool get fullWidth => motif == Motif.folio;
+  String get artwork => 'assets/folio/$id.webp';
+  String thumbnail(bool daily) => 'assets/gallery/${daily ? "day" : "year"}-$id.webp';
   int get main => colors[0];
   int get deep => colors[1];
   int get accent => colors[2];
@@ -96,6 +99,134 @@ class PaperStyle {
 
 const burgundy = [0xff572743, 0xff361629, 0xffb77e66, 0xfff0dce5, 0xfffdf5f7, 0xffddbbc9];
 const paperStyles = [
+  PaperStyle('diwan', 'ديوان الذهب', Motif.folio, [
+    0xff745336,
+    0xff392620,
+    0xffedc773,
+    0xfff4e8d3,
+    0xfffcf8f1,
+    0xffdbcaaf,
+  ]),
+  PaperStyle('jade', 'الكتاب الزمردي', Motif.folio, [
+    0xff116149,
+    0xff073e37,
+    0xffdcb871,
+    0xffe1f1e8,
+    0xfff5fbf8,
+    0xffb9d8ca,
+  ]),
+  PaperStyle('river', 'أمواج دجلة', Motif.folio, [
+    0xff106b8c,
+    0xff0a355e,
+    0xff62d3d7,
+    0xffd9f0f5,
+    0xfff3fbfd,
+    0xffb0d6e1,
+  ]),
+  PaperStyle('velvet', 'المخمل الملكي', Motif.folio, [
+    0xff882e4c,
+    0xff49162d,
+    0xffecb482,
+    0xfff9e4e8,
+    0xfffff8f9,
+    0xffe9beca,
+  ]),
+  PaperStyle('portico', 'رواق الأندلس', Motif.folio, [
+    0xff29478c,
+    0xff0e1c46,
+    0xfff1c178,
+    0xffe6ecfa,
+    0xfff5f8ff,
+    0xffb8c8e9,
+  ]),
+  PaperStyle('orchid', 'بساتين البنفسج', Motif.folio, [
+    0xff773f87,
+    0xff3c1a50,
+    0xfff0b1da,
+    0xfff3e2f4,
+    0xfffff8ff,
+    0xffdec0df,
+  ]),
+  PaperStyle('atlas', 'جبال الشمال', Motif.folio, [
+    0xff1c625f,
+    0xff11384f,
+    0xfff0b65e,
+    0xffdcefed,
+    0xfff4fafb,
+    0xffb9d8d6,
+  ]),
+  PaperStyle('silk', 'حرير الياقوت', Motif.folio, [
+    0xff8c376c,
+    0xff3d2259,
+    0xfff79b94,
+    0xfff9e4f1,
+    0xfffdf7fa,
+    0xffe1bcd0,
+  ]),
+  PaperStyle('sunset', 'شمس الرافدين', Motif.folio, [
+    0xffad4a2c,
+    0xff762939,
+    0xffffce7a,
+    0xfffde8d9,
+    0xfffff8f3,
+    0xfff1cbb9,
+  ]),
+  PaperStyle('terrace', 'نخيل البصرة', Motif.folio, [
+    0xff476534,
+    0xff183c30,
+    0xffdbb973,
+    0xffe9efda,
+    0xfff8faf3,
+    0xffc4d3af,
+  ]),
+  PaperStyle('spectrum', 'زجاج ملوّن', Motif.folio, [
+    0xff355791,
+    0xff152958,
+    0xff83d7ed,
+    0xffe2edfc,
+    0xfff6faff,
+    0xffbdd1ed,
+  ]),
+  PaperStyle('nocturne', 'ليلة قمرية', Motif.folio, [
+    0xff443f91,
+    0xff14163f,
+    0xfffad684,
+    0xffe9e8fa,
+    0xfff8f7ff,
+    0xffccc8ec,
+  ]),
+  PaperStyle('filigree', 'خيوط الفيروز', Motif.folio, [
+    0xff067878,
+    0xff043f53,
+    0xffa7e4d0,
+    0xffd8f4ef,
+    0xfff4fcfa,
+    0xffb4ded9,
+  ]),
+  PaperStyle('palace', 'قصر النحاس', Motif.folio, [
+    0xff8f5227,
+    0xff422537,
+    0xfff9c88a,
+    0xfff7e6d5,
+    0xfffdf8f3,
+    0xffe0c4a6,
+  ]),
+  PaperStyle('sapphireInk', 'الحبر والفضة', Motif.folio, [
+    0xff365478,
+    0xff192537,
+    0xffc5d9e6,
+    0xffe7eef6,
+    0xfff8fbfd,
+    0xffbfcedd,
+  ]),
+  PaperStyle('pomegranate', 'زهر الرمان', Motif.folio, [
+    0xffaa3544,
+    0xff651e35,
+    0xffffbd81,
+    0xfffde6e5,
+    0xfffff7f6,
+    0xffedbdc3,
+  ]),
   PaperStyle('tide', 'مدّ المحيط', Motif.tide, [
     0xff115ba0,
     0xff10336d,
@@ -159,14 +290,6 @@ const paperStyles = [
     0xffdff1fa,
     0xfff6fbfd,
     0xffb5d7e8,
-  ]),
-  PaperStyle('rainbow', 'أقواس الفرح', Motif.rainbow, [
-    0xff813585,
-    0xff4f2b6b,
-    0xfff0806a,
-    0xfff5def4,
-    0xfffef7fe,
-    0xffddbfde,
   ]),
   PaperStyle('dunes', 'كثبان الغروب', Motif.dunes, [
     0xffad482b,

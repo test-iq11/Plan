@@ -409,7 +409,7 @@ class _DailyPaper extends StatelessWidget {
                 _session('الحصة الأولى', sessionDate(sheet.settings.date), color),
                 _step(sheet.warm, color),
                 _phase('التدريس (الشرح والتفسير)', color),
-                for (final (i, item) in sheet.teaching.indexed) _step(item, color, highlight: i == 1),
+                for (final (i, item) in sheet.teaching.indexed) _step(item, color, highlight: i > 0 && i <= sheet.examples.length),
                 _session('الحصة الثانية', sessionDate(sheet.settings.secondDate), color),
                 _phase('التدريب', color),
                 for (final item in sheet.practice) _step(item, color),

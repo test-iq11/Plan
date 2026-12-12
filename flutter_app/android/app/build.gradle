@@ -23,13 +23,13 @@ android {
         versionName = flutter.versionName
     }
 
-    // The downloadable 2.4 build has its own identity so it can coexist with 2.3.2.
+    // The 2.4.0 signing key was ephemeral. Install 2.5.0 alongside it.
     // A local distribution build can still target the original application ID.
     buildTypes {
         release {
             signingConfig = null
             if (System.getenv("KHATTATI_SIDE_BY_SIDE") == "1") {
-                applicationIdSuffix ".art240"
+                applicationIdSuffix ".art250"
             }
         }
     }
