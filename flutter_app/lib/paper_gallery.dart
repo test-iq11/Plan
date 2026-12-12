@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'paper_layout.dart';
+import 'daily_sheet.dart';
 import 'plans.dart';
 
 class PaperThumbnail extends StatelessWidget {
@@ -23,9 +24,8 @@ class PaperPageCard extends StatelessWidget {
     color: Colors.white,
     elevation: 1,
     child: InkWell(
-      onTap: () => Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) =>
-        _ZoomPaper(paper: paper),
-      )),
+      onTap: () =>
+          Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => _ZoomPaper(paper: paper))),
       child: Semantics(
         image: true,
         label: '${paper.title}، الصفحة ${number(paper.page)}، تكبير الورقة',
@@ -41,136 +41,475 @@ class _ZoomPaper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xffe9edf4),
     appBar: AppBar(title: Text(paper.title)),
     body: InteractiveViewer(
       maxScale: 4,
-      child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 660),
-        child: PaperThumbnail(paper: paper),
-      )),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 660),
+          child: PaperThumbnail(paper: paper),
+        ),
+      ),
     ),
   );
 }
 
-Widget stylePicker(BuildContext context, PaperStyle style, ValueChanged<PaperStyle> changed) =>
-  OutlinedButton.icon(
+Widget stylePicker(
+  BuildContext context,
+  PaperStyle style,
+  ValueChanged<PaperStyle> changed, {
+  DailySheet? daily,
+  AnnualPlan? annual,
+  PaperMargins? margins,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  return OutlinedButton(
     onPressed: () async {
-      final result = await Navigator.of(context).push<PaperStyle>(MaterialPageRoute(builder: (_) =>
-        _Gallery(current: style),
-      ));
+      final result = await Navigator.of(context).push<PaperStyle>(
+        MaterialPageRoute(
+          builder: (_) => _Gallery(current: style, daily: daily, annual: annual, margins: margins),
+        ),
+      );
       if (result != null && context.mounted) changed(result);
     },
-    icon: const Icon(Icons.grid_view_rounded),
-    label: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('تصاميم الورقة السنوية', style: TextStyle(fontWeight: FontWeight.w700)),
-      Text(style.name),
-    ]),
     style: OutlinedButton.styleFrom(
-      alignment: AlignmentDirectional.centerStart,
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+      minimumSize: const Size(0, 50),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+      foregroundColor: scheme.onSurface,
+    ),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 31,
+          height: 30,
+          child: Stack(
+            children: [
+              for (var i = 0; i < 3; i++)
+                PositionedDirectional(
+                  start: i * 6.0,
+                  top: 4,
+                  child: Transform.rotate(
+                    angle: (i - 1) * .26,
+                    child: Container(
+                      width: 15,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: Color(style.colors[i]),
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(color: scheme.surface, width: 1.2),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        const Text('تصميم الورقة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            style.name,
+            textAlign: TextAlign.end,
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+          ),
+        ),
+        const SizedBox(width: 6),
+        const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+      ],
     ),
   );
+}
 
 class _Gallery extends StatefulWidget {
-  const _Gallery({required this.current});
+  const _Gallery({required this.current, this.daily, this.annual, this.margins});
   final PaperStyle current;
+  final DailySheet? daily;
+  final AnnualPlan? annual;
+  final PaperMargins? margins;
   @override
   State<_Gallery> createState() => _GalleryState();
 }
 
 class _GalleryState extends State<_Gallery> {
   int filter = 0;
-
+  final cache = <PaperStyle, PlanPaper>{};
+  PlanPaper paper(PaperStyle s) => cache.putIfAbsent(s, () {
+    if (widget.daily != null)
+      return PaperLayout.daily(widget.daily!, paper: s, margins: widget.margins).first;
+    if (widget.annual != null)
+      return PaperLayout.annual(widget.annual!, s, margins: widget.margins ?? noPaperMargins).first;
+    return PaperLayout.annualSample(s);
+  });
   @override
   Widget build(BuildContext context) {
-    final items = paperStyles.where((style) => switch (filter) {
-      1 => style.id.startsWith('burgundy-'),
-      2 => !style.id.startsWith('burgundy-'),
-      _ => true,
-    }).toList(growable: false);
-    final theme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('تصاميم الورقة السنوية')),
-      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 9, 12, 4),
-          child: Wrap(
-            spacing: 7, runSpacing: 5,
-            children: [
-              for (final (i, title) in ['الكل', 'العنّابي والنحاسي', 'ألوان إضافية'].indexed)
-                ChoiceChip(label: Text(title), selected: filter == i, onSelected: (_) => setState(() => filter = i)),
-            ],
-          ),
-        ),
-        Expanded(child: GridView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 18),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 218, mainAxisExtent: 254, crossAxisSpacing: 10, mainAxisSpacing: 10,
-          ),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final style = items[index];
-            final selected = style == widget.current;
-            return Material(
-              color: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(11),
-                side: BorderSide(color: selected ? theme.primary : theme.outlineVariant, width: selected ? 1.5 : 1),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () async {
-                  final accepted = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) =>
-                    _StyleDetail(style: style),
-                  ));
-                  if (accepted == true && context.mounted) Navigator.of(context).pop(style);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Column(children: [
-                    Expanded(child: Center(child: DecoratedBox(
-                      decoration: BoxDecoration(boxShadow: [
-                        BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 5),
-                      ]),
-                      child: PaperThumbnail(paper: PaperLayout.annualSample(style)),
-                    ))),
-                    const SizedBox(height: 7),
-                    Row(children: [
-                      Expanded(child: Text(style.name, style: const TextStyle(fontWeight: FontWeight.w700))),
-                      if (selected) Icon(Icons.check_circle, color: theme.primary, size: 18),
-                    ]),
-                  ]),
-                ),
-              ),
-            );
+    final items = paperStyles
+        .where(
+          (s) => switch (filter) {
+            1 => s.motif.illustrated,
+            2 => !s.motif.illustrated && !s.id.startsWith('burgundy-'),
+            3 => s.id.startsWith('burgundy-'),
+            _ => true,
           },
-        )),
-      ]),
+        )
+        .toList();
+    final colors = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.daily != null ? 'تصاميم الورقة اليومية' : 'تصاميم الورقة السنوية')),
+      body: SafeArea(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 62,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                children: [
+                  for (final (i, label) in ['الكل', 'زخارف جديدة', 'ملوّنة', 'عنّابية'].indexed)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 7),
+                      child: ChoiceChip(
+                        showCheckmark: false,
+                        selected: filter == i,
+                        selectedColor: colors.primary,
+                        label: Text(
+                          label,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                            color: filter == i ? colors.onPrimary : null,
+                          ),
+                        ),
+                        onSelected: (_) => setState(() => filter = i),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: GridView.builder(
+                key: ValueKey(filter),
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 22),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: (MediaQuery.sizeOf(context).width ~/ 192).clamp(2, 6),
+                  childAspectRatio: .659,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 14,
+                ),
+                itemCount: items.length,
+                itemBuilder: (context, index) {
+                  final s = items[index], selected = widget.current == s;
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1.0 : 0.0, end: 1.0),
+                    duration: Duration(milliseconds: 240 + index % 4 * 45),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, v, child) => Transform.translate(
+                      offset: Offset(0, 14 * (1 - v)),
+                      child: Opacity(opacity: v, child: child),
+                    ),
+                    child: Material(
+                      clipBehavior: Clip.antiAlias,
+                      color: selected ? colors.primaryContainer : colors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(17),
+                        side: BorderSide(
+                          color: selected ? colors.primary : colors.outlineVariant,
+                          width: selected ? 2 : 1,
+                        ),
+                      ),
+                      child: InkWell(
+                        onTap: () async {
+                          final chosen = await Navigator.of(context).push<PaperStyle>(
+                            MaterialPageRoute(
+                              builder: (_) => _DesignDetail(styles: items, initial: index, paper: paper),
+                            ),
+                          );
+                          if (context.mounted && chosen != null) Navigator.of(context).pop(chosen);
+                        },
+                        child: Stack(
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 12, 10, 9),
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: Center(
+                                      child: Hero(
+                                        tag: s.id,
+                                        child: _Artwork(paper: paper(s)),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      s.name,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: selected ? colors.onPrimaryContainer : colors.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (selected)
+                              PositionedDirectional(
+                                top: 6,
+                                start: 6,
+                                child: CircleAvatar(
+                                  backgroundColor: colors.primary,
+                                  radius: 12,
+                                  child: Icon(Icons.check_rounded, color: colors.onPrimary, size: 18),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-class _StyleDetail extends StatelessWidget {
-  const _StyleDetail({required this.style});
-  final PaperStyle style;
+class _Artwork extends StatelessWidget {
+  const _Artwork({required this.paper});
+  final PlanPaper paper;
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(style.name)),
-    body: InteractiveViewer(
-      maxScale: 4,
-      child: Padding(padding: const EdgeInsets.all(12), child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 660),
-        child: PaperThumbnail(paper: PaperLayout.annualSample(style)),
-      ))),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      boxShadow: [BoxShadow(color: Color(0x23203c6c), blurRadius: 9, offset: Offset(0, 3))],
     ),
-    bottomNavigationBar: SafeArea(child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: FilledButton.icon(
-        onPressed: () => Navigator.of(context).pop(true),
-        icon: const Icon(Icons.check),
-        label: const Text('اعتماد هذا التصميم'),
-      ),
-    )),
+    child: RepaintBoundary(child: PaperThumbnail(paper: paper)),
   );
+}
+
+class _DesignDetail extends StatefulWidget {
+  const _DesignDetail({required this.styles, required this.initial, required this.paper});
+  final List<PaperStyle> styles;
+  final int initial;
+  final PlanPaper Function(PaperStyle) paper;
+  @override
+  State<_DesignDetail> createState() => _DesignDetailState();
+}
+
+class _DesignDetailState extends State<_DesignDetail> {
+  late int index = widget.initial;
+  late final pages = PageController(initialPage: index);
+  @override
+  void dispose() {
+    pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = widget.styles[index];
+    return Scaffold(
+      appBar: AppBar(
+        title: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: Text(chosen.name, key: ValueKey(chosen.id)),
+        ),
+      ),
+      body: PageView.builder(
+        controller: pages,
+        itemCount: widget.styles.length,
+        onPageChanged: (n) => setState(() => index = n),
+        itemBuilder: (context, i) {
+          final style = widget.styles[i];
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: GestureDetector(
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push<void>(MaterialPageRoute(builder: (_) => _ZoomPaper(paper: widget.paper(style)))),
+                  child: Hero(
+                    tag: style.id,
+                    child: _Artwork(paper: widget.paper(style)),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    onPressed: index == 0
+                        ? null
+                        : () => pages.previousPage(
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOut,
+                          ),
+                    tooltip: 'التصميم السابق',
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
+                  ),
+                  Text('${number(index + 1)} من ${number(widget.styles.length)}'),
+                  IconButton(
+                    onPressed: index == widget.styles.length - 1
+                        ? null
+                        : () => pages.nextPage(
+                            duration: const Duration(milliseconds: 280),
+                            curve: Curves.easeOut,
+                          ),
+                    tooltip: 'التصميم التالي',
+                    icon: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+                  ),
+                ],
+              ),
+              FilledButton.icon(
+                onPressed: () => Navigator.pop(context, chosen),
+                icon: const Icon(Icons.check_rounded),
+                label: const Text('اعتماد هذا التصميم'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class LivePaper extends StatefulWidget {
+  const LivePaper({super.key, required this.papers, required this.open});
+  final List<PlanPaper> papers;
+  final VoidCallback open;
+  @override
+  State<LivePaper> createState() => _LivePaperState();
+}
+
+class _LivePaperState extends State<LivePaper> {
+  int page = 0;
+  final matrix = TransformationController();
+  double scale = 1;
+  void zoom(double n) {
+    setState(() => scale = n.clamp(1.0, 3.5));
+    matrix.value = Matrix4.diagonal3Values(scale, scale, 1);
+  }
+
+  @override
+  void dispose() {
+    matrix.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final count = widget.papers.length;
+    if (page >= count) page = count - 1;
+    final item = widget.papers[page];
+    Widget button(IconData icon, String label, VoidCallback? handler) => IconButton(
+      tooltip: label,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 35, height: 40),
+      visualDensity: VisualDensity.compact,
+      icon: Icon(icon, size: 18),
+      onPressed: handler,
+    );
+    return Material(
+      color: colors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            child: Row(
+              children: [
+                Icon(Icons.description_outlined, color: colors.primary, size: 19),
+                const SizedBox(width: 5),
+                const Expanded(
+                  child: Text('معاينة الورقة', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                ),
+                button(Icons.add, 'تكبير', scale >= 3.5 ? null : () => zoom(scale + .25)),
+                InkWell(
+                  onTap: () => zoom(1),
+                  child: Text('${number((scale * 100).round())}٪', style: const TextStyle(fontSize: 13)),
+                ),
+                button(Icons.remove, 'تصغير', scale <= 1 ? null : () => zoom(scale - .25)),
+                button(Icons.open_in_full_rounded, 'عرض موسّع', widget.open),
+              ],
+            ),
+          ),
+          ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: InteractiveViewer(
+                transformationController: matrix,
+                maxScale: 3.5,
+                panEnabled: scale > 1,
+                onInteractionEnd: (_) => setState(() => scale = matrix.value.getMaxScaleOnAxis()),
+                child: GestureDetector(
+                  onTap: widget.open,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    child: KeyedSubtree(
+                      key: ValueKey((item.title, item.style.id, page)),
+                      child: _Artwork(paper: item),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              button(
+                Icons.arrow_back_ios_new_rounded,
+                'الصفحة السابقة',
+                page == 0
+                    ? null
+                    : () {
+                        page--;
+                        zoom(1);
+                      },
+              ),
+              Text(
+                'صفحة ${number(page + 1)} من ${number(count)}  ·  A4',
+                style: const TextStyle(fontSize: 12),
+              ),
+              button(
+                Icons.arrow_forward_ios_rounded,
+                'الصفحة التالية',
+                page == count - 1
+                    ? null
+                    : () {
+                        page++;
+                        zoom(1);
+                      },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

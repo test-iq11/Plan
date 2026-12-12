@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 apk="${1:?Provide the signed release APK}"
-package=iq.school.khattati.plan
-activity="$package/.MainActivity"
+package="${2:-iq.school.khattati.plan}"
+activity="$package/iq.school.khattati.plan.MainActivity"
 adb shell svc wifi disable
 adb shell svc data disable
 adb install -r "$apk"

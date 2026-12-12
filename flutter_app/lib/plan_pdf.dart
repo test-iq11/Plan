@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -21,17 +20,18 @@ class PlanPdf {
   );
 
   static Future<Uint8List> annual(
-    AnnualPlan plan, PaperStyle style, {PaperMargins margins = noPaperMargins}
-  ) => _make('الخطة السنوية لمادة الرياضيات', PaperLayout.annual(plan, style, margins: margins));
+    AnnualPlan plan,
+    PaperStyle style, {
+    PaperMargins margins = noPaperMargins,
+  }) => _make('الخطة السنوية لمادة الرياضيات', PaperLayout.annual(plan, style, margins: margins));
 
   static Future<Uint8List> dailyCollection(
-    DailySettings settings, Catalog catalog, {PaperProgress? onProgress}
-  ) => _make(
+    DailySettings settings,
+    Catalog catalog, {
+    PaperProgress? onProgress,
+  }) => _make(
     'الخطة اليومية لمادة الرياضيات',
-    [
-      for (final sheet in DailySheet.build(settings, catalog, allTopics: true))
-        ...PaperLayout.daily(sheet),
-    ],
+    [for (final sheet in DailySheet.build(settings, catalog, allTopics: true)) ...PaperLayout.daily(sheet)],
     compact: true,
     onProgress: onProgress,
   );
@@ -40,8 +40,11 @@ class PlanPdf {
       await documents.invokeMethod<bool>('savePdf', {'bytes': bytes, 'name': name}) ?? false;
 
   static Future<Uint8List> _make(
-    String title, List<PlanPaper> pages, {bool compact = false, PaperProgress? onProgress}
-  ) async {
+    String title,
+    List<PlanPaper> pages, {
+    bool compact = false,
+    PaperProgress? onProgress,
+  }) async {
     final document = pw.Document(title: title);
     onProgress?.call(0, pages.length);
     for (final (index, paper) in pages.indexed) {
@@ -56,11 +59,13 @@ class PlanPdf {
       } finally {
         image.dispose();
       }
-      document.addPage(pw.Page(
-        pageFormat: fullA4,
-        margin: pw.EdgeInsets.zero,
-        build: (_) => pw.Image(artwork, width: fullA4.width, height: fullA4.height, fit: pw.BoxFit.fill),
-      ));
+      document.addPage(
+        pw.Page(
+          pageFormat: fullA4,
+          margin: pw.EdgeInsets.zero,
+          build: (_) => pw.Image(artwork, width: fullA4.width, height: fullA4.height, fit: pw.BoxFit.fill),
+        ),
+      );
       onProgress?.call(index + 1, pages.length);
     }
     return document.save();

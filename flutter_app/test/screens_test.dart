@@ -12,14 +12,24 @@ void main() {
 
   testWidgets('the Flutter routes show daily sections and open a topic from annual planning', (tester) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      PlanStore.channel, (MethodCall call) async => null,
+      PlanStore.channel,
+      (MethodCall call) async => null,
     );
-    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(PlanStore.channel, null));
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        PlanStore.channel,
+        null,
+      ),
+    );
     final store = PlanStore(DailySettings(catalog, {'id': '6.1.3'}), AnnualSettings({'grade': 6}), false);
-    await tester.pumpWidget(MaterialApp(
-      home: Directionality(textDirection: TextDirection.rtl, child: PlanHome(catalog: catalog, store: store)),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: PlanHome(catalog: catalog, store: store),
+        ),
+      ),
+    );
     final dates = find.byType(PlanDateCard);
     expect(dates, findsNWidgets(2));
     expect(tester.getSize(dates.first), tester.getSize(dates.last));
@@ -34,7 +44,14 @@ void main() {
     await tester.ensureVisible(export);
     await tester.tap(export);
     await tester.pumpAndSettle();
-    expect(find.textContaining('${number(catalog.inGrade(6).length)} موضوعًا'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining('${number(catalog.inGrade(6).length)} موضوعًا'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('تبقى خانات اليوم والتاريخ فارغة'), findsOneWidget);
     await tester.tap(find.text('إلغاء'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('paper-preview-or-share')));
@@ -54,7 +71,11 @@ void main() {
     await tester.pumpAndSettle();
     final preview = find.byType(ListView);
     final firstSession = find.text('الحصة الأولى');
-    await tester.scrollUntilVisible(firstSession, 250, scrollable: find.descendant(of: preview, matching: find.byType(Scrollable)));
+    await tester.scrollUntilVisible(
+      firstSession,
+      250,
+      scrollable: find.descendant(of: preview, matching: find.byType(Scrollable)),
+    );
     expect(firstSession, findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -76,7 +97,11 @@ void main() {
     final sample = AnnualPlan.example(6, catalog);
     final assignment = sample.months.values.expand((m) => m).expand((w) => w.items).first;
     final topic = find.byKey(ValueKey(assignment.lesson.id));
-    await tester.scrollUntilVisible(topic, 260, scrollable: find.descendant(of: preview, matching: find.byType(Scrollable)));
+    await tester.scrollUntilVisible(
+      topic,
+      260,
+      scrollable: find.descendant(of: preview, matching: find.byType(Scrollable)),
+    );
     await tester.tap(topic);
     await tester.pumpAndSettle();
     expect(store.daily.lesson.id, assignment.lesson.id);

@@ -3,15 +3,22 @@ import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 
 import 'paper_margins.dart';
-import 'plan_controls.dart';
+
 import 'plan_pdf.dart';
 import 'plans.dart';
 
 class PaperTools extends StatefulWidget {
   const PaperTools({
-    super.key, required this.grade, required this.topicCount, required this.annual,
-    required this.margins, required this.onMargins, required this.buildPdf,
-    required this.buildCollection, this.onPreview, this.caption,
+    super.key,
+    required this.grade,
+    required this.topicCount,
+    required this.annual,
+    required this.margins,
+    required this.onMargins,
+    required this.buildPdf,
+    required this.buildCollection,
+    this.onPreview,
+    this.caption,
   });
 
   final int grade, topicCount;
@@ -52,9 +59,7 @@ class _PaperToolsState extends State<PaperTools> {
     }
   }
 
-  void notice(String message) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message)),
-  );
+  void notice(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> printPaper({bool share = false}) {
     final filename = 'Khattati-$kind.pdf';
@@ -65,8 +70,12 @@ class _PaperToolsState extends State<PaperTools> {
       if (share) {
         await Printing.sharePdf(bytes: pdf, filename: filename);
       } else {
-        await Printing.layoutPdf(name: filename, format: PlanPdf.fullA4, dynamicLayout: false,
-          onLayout: (_) => pdf);
+        await Printing.layoutPdf(
+          name: filename,
+          format: PlanPdf.fullA4,
+          dynamicLayout: false,
+          onLayout: (_) => pdf,
+        );
       }
     });
   }
@@ -85,13 +94,19 @@ class _PaperToolsState extends State<PaperTools> {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('تحميل خطة المادة كاملة'),
-        content: Text('الرياضيات / ${gradeName(grade)}\n'
-            '${number(count)} موضوعًا بالترتيب في ملف PDF واحد.'),
+        title: Text(widget.annual ? 'تحميل الخطة السنوية كاملة' : 'تحميل خطة المادة كاملة'),
+        content: Text(
+          'الرياضيات / ${gradeName(grade)}\n'
+          '${number(count)} موضوعًا بالترتيب في ملف PDF واحد.'
+          "${widget.annual ? '' : '\n\nتبقى خانات اليوم والتاريخ فارغة للحصتين في جميع أوراق الملف. لن تتغيّر تواريخ الدرس الحالي.'}",
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
-          FilledButton.icon(onPressed: () => Navigator.pop(dialogContext, true),
-            icon: const Icon(Icons.download_outlined), label: const Text('حفظ PDF')),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.download_outlined),
+            label: const Text('حفظ PDF'),
+          ),
         ],
       ),
     );
@@ -113,71 +128,138 @@ class _PaperToolsState extends State<PaperTools> {
     });
   }
 
+  Future<void> saveSingle() => work('جارٍ تجهيز الملف', () async {
+    final name = 'Khattati-$kind-Grade-${widget.grade}.pdf';
+    final bytes = await widget.buildPdf();
+    if (!mounted) return;
+    try {
+      if (await PlanPdf.saveFile(bytes, name) && mounted) notice('تم حفظ الملف');
+    } on MissingPluginException {
+      await Printing.sharePdf(bytes: bytes, filename: name);
+    }
+  });
+
   @override
   Widget build(BuildContext context) {
-    final preview = widget.onPreview;
-    final outlining = OutlinedButton.styleFrom(
-      minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-      foregroundColor: const Color(0xff244588), side: const BorderSide(color: controlLine),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
-    );
-    return Card(
-      margin: EdgeInsets.zero, elevation: 0, color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: controlLine)),
-      child: Padding(
-        padding: const EdgeInsets.all(11),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Row(children: [
-            Icon(Icons.description_outlined, color: controlBlue, size: 18),
-            SizedBox(width: 7),
-            Text('أدوات الورقة', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          ]),
-          if (widget.caption != null) Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(widget.caption!, style: const TextStyle(color: controlMuted, fontSize: 12)),
-          ),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            key: const Key('paper-preview-or-share'),
-            onPressed: busy ? null : preview ?? () => printPaper(share: true),
-            icon: Icon(preview == null ? Icons.picture_as_pdf_outlined : Icons.visibility_outlined, size: 18),
-            label: Text(preview == null ? 'مشاركة PDF' : 'معاينة الورقة'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 45), backgroundColor: controlBlue,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
-            ),
-          ),
-          const SizedBox(height: 7),
-          PlanPair(
-            first: OutlinedButton.icon(
-              onPressed: busy ? null : printPaper,
-              icon: const Icon(Icons.print_outlined, size: 17), label: const Text('طباعة'), style: outlining,
-            ),
-            second: OutlinedButton.icon(
-              onPressed: busy ? null : updateMargins,
-              icon: const Icon(Icons.fit_screen_outlined, size: 17), label: const Text('الهوامش'), style: outlining,
-            ),
-          ),
-          const SizedBox(height: 7),
-          OutlinedButton.icon(
-            onPressed: busy ? null : exportCollection,
-            icon: const Icon(Icons.download_outlined, size: 18),
-            label: const Text('تحميل خطة المادة كاملة'),
-            style: outlining.copyWith(
-              backgroundColor: const WidgetStatePropertyAll(Color(0xffedf8f3)),
-              foregroundColor: const WidgetStatePropertyAll(Color(0xff116756)),
-              side: const WidgetStatePropertyAll(BorderSide(color: Color(0xffcfe6db))),
-            ),
-          ),
-          if (busy) ...[
-            const SizedBox(height: 7),
-            LinearProgressIndicator(value: fraction, semanticsLabel: activity),
-            const SizedBox(height: 5),
-            Text(activity!, style: const TextStyle(fontSize: 12, color: controlMuted)),
+    final preview = widget.onPreview, colors = Theme.of(context).colorScheme;
+    Widget action(String text, IconData glyph, VoidCallback tap, {bool main = false}) {
+      final visual = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(glyph, size: 19, color: main ? colors.onPrimary : colors.primary),
+            const SizedBox(width: 6),
+            Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
           ],
-        ]),
-      ),
+        ),
+      );
+      final layout = main
+          ? FilledButton(
+              key: const Key('paper-preview-or-share'),
+              onPressed: busy ? null : tap,
+              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+              child: visual,
+            )
+          : OutlinedButton(
+              onPressed: busy ? null : tap,
+              style: OutlinedButton.styleFrom(
+                backgroundColor: colors.surface,
+                foregroundColor: colors.onSurface,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
+              child: visual,
+            );
+      return Expanded(
+        flex: main ? 6 : 5,
+        child: SizedBox(height: 51, child: layout),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.caption != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 9),
+            child: Text(widget.caption!, style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant)),
+          ),
+        Row(
+          children: [
+            action(
+              preview == null ? 'حفظ PDF' : 'معاينة',
+              preview == null ? Icons.file_download_outlined : Icons.visibility_outlined,
+              preview ?? saveSingle,
+              main: true,
+            ),
+            const SizedBox(width: 9),
+            action('طباعة', Icons.print_outlined, printPaper),
+            const SizedBox(width: 9),
+            action('الهوامش', Icons.fit_screen_outlined, updateMargins),
+          ],
+        ),
+        if (preview == null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: busy ? null : () => printPaper(share: true),
+              icon: const Icon(Icons.share_outlined, size: 17),
+              label: const Text('مشاركة PDF'),
+            ),
+          ),
+        if (preview != null) const SizedBox(height: 14),
+        Material(
+          color: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: busy ? null : exportCollection,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xffdbf7f0),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.file_download_outlined, color: Color(0xff087663)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.annual ? 'تحميل الخطة السنوية كاملة' : 'تحميل خطة المادة كاملة',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${number(widget.topicCount)} موضوعًا في ملف PDF واحد',
+                          style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.download_rounded, size: 21, color: colors.onSurfaceVariant),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (busy) ...[
+          const SizedBox(height: 10),
+          LinearProgressIndicator(value: fraction, semanticsLabel: activity),
+          const SizedBox(height: 5),
+          Text(activity!, style: const TextStyle(fontSize: 12)),
+        ],
+      ],
     );
   }
 }

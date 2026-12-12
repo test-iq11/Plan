@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="khattati_blue">#294EC6</color>
+    <color name="khattati_blue">#295BEA</color>
     <style name="LaunchTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#F1F4FA</item>
     </style>

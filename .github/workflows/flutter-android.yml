@@ -14,7 +14,7 @@ permissions:
 jobs:
   flutter-android:
     name: Test Flutter and build Android APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -61,29 +61,42 @@ jobs:
       - name: Build the universal Flutter release
         working-directory: flutter_app
         run: |
-          flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/Khattati-Flutter-2.3.2-unsigned.apk"
-          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.2-unsigned.apk" | grep -Fx 'lib/arm64-v8a/libflutter.so'
-          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.2-unsigned.apk" | grep -Fx 'lib/x86_64/libflutter.so'
-          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.3.2-unsigned.apk" | grep -Fx 'assets/flutter_assets/assets/catalog.json'
-      - name: Keep the compiled release for distribution signing
-        uses: actions/upload-artifact@v4
-        with:
-          name: khattati-flutter-release-for-signing
-          path: ${{ runner.temp }}/Khattati-Flutter-2.3.2-unsigned.apk
-          if-no-files-found: error
-      - name: Install the release build offline in the Android emulator
+          KHATTATI_SIDE_BY_SIDE=1 flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/Khattati-Flutter-2.4.0-unsigned.apk"
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.4.0-unsigned.apk" | grep -Fx 'lib/arm64-v8a/libflutter.so'
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.4.0-unsigned.apk" | grep -Fx 'lib/x86_64/libflutter.so'
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.4.0-unsigned.apk" | grep -Fx 'assets/flutter_assets/assets/catalog.json'
+      - name: Sign the standalone APK and verify the signature
         run: |
+          set -euo pipefail
           signer="$ANDROID_HOME/build-tools/35.0.1/apksigner"
           umask 077
-          printf '%s\n' android > "$RUNNER_TEMP/flutter-qa-password"
-          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/flutter-qa.p12" \
-            -alias khattati -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=Khattati Flutter CI' \
-            -storepass:file "$RUNNER_TEMP/flutter-qa-password"
-          "$signer" sign --ks "$RUNNER_TEMP/flutter-qa.p12" --ks-key-alias khattati \
-            --ks-pass "file:$RUNNER_TEMP/flutter-qa-password" \
-            --out "$RUNNER_TEMP/flutter-qa.apk" "$RUNNER_TEMP/Khattati-Flutter-2.3.2-unsigned.apk"
-          "$signer" verify --verbose "$RUNNER_TEMP/flutter-qa.apk"
+          store="$RUNNER_TEMP/khattati.p12"
+          password="$RUNNER_TEMP/khattati-pass"
+          trap 'rm -f "$password" "$store"' EXIT
+          openssl rand -hex 32 > "$password"
+          keytool -genkeypair -storetype PKCS12 -keystore "$store" \
+            -alias khattati -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Khattati Flutter 2.4.0' \
+            -storepass:file "$password"
+          apk="$RUNNER_TEMP/Khattati-Flutter-2.4.0.apk"
+          "$signer" sign --ks "$store" --ks-key-alias khattati --ks-pass "file:$password" \
+            --out "$apk" "$RUNNER_TEMP/Khattati-Flutter-2.4.0-unsigned.apk"
+          "$signer" verify --verbose --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -F "package: name='iq.school.khattati.plan.art240'" "$RUNNER_TEMP/badging"
+          cd "$RUNNER_TEMP"
+          sha256sum Khattati-Flutter-2.4.0.apk > Khattati-Flutter-2.4.0.apk.sha256
+      - name: Save the signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Khattati-Flutter-2.4.0-Android
+          path: |
+            ${{ runner.temp }}/Khattati-Flutter-2.4.0.apk
+            ${{ runner.temp }}/Khattati-Flutter-2.4.0.apk.sha256
+          if-no-files-found: error
+          compression-level: 0
+      - name: Install the same signed APK offline in the Android emulator
+        run: |
           image='system-images;android-35;google_apis;x86_64'
           export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
@@ -110,4 +123,26 @@ jobs:
           done
           test "$(timeout 5 adb shell getprop sys.boot_completed | tr -d "\r")" = 1
           adb shell input keyevent 82
-          bash flutter_app/tool/android_smoke.sh "$RUNNER_TEMP/flutter-qa.apk"
+          bash flutter_app/tool/android_smoke.sh "$RUNNER_TEMP/Khattati-Flutter-2.4.0.apk" iq.school.khattati.plan.art240
+
+  publish:
+    name: Publish the tested Android installer
+    needs: flutter-android
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release-2.4.0]')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Khattati-Flutter-2.4.0-Android
+      - name: Verify and publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c Khattati-Flutter-2.4.0.apk.sha256
+          gh release create v2.4.0-designs Khattati-Flutter-2.4.0.apk Khattati-Flutter-2.4.0.apk.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'خطتي ٢.٤.٠ | تصاميم الخطط اليومية والسنوية' \
+            --notes 'ملف APK موقّع للتثبيت بجانب نسخة ٢.٣.٢. له إعداداته الخاصة. اختر ملف APK مباشرة. يشمل ٣٢ تصميمًا لكل خطة، ويترك اليوم والتاريخ فارغين عند تصدير المادة اليومية كاملة.'

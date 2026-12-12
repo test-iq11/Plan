@@ -23,9 +23,15 @@ android {
         versionName = flutter.versionName
     }
 
-    // Release APKs are signed with the original distribution key outside this build.
+    // The downloadable 2.4 build has its own identity so it can coexist with 2.3.2.
+    // A local distribution build can still target the original application ID.
     buildTypes {
-        release { signingConfig = null }
+        release {
+            signingConfig = null
+            if (System.getenv("KHATTATI_SIDE_BY_SIDE") == "1") {
+                applicationIdSuffix ".art240"
+            }
+        }
     }
 }
 flutter { source = "../.." }
