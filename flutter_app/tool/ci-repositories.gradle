@@ -1,0 +1,30 @@
+import org.gradle.api.initialization.resolve.RepositoriesMode
+
+// Flutter's Gradle plugin is an included build with its own settings. Apply
+// this in CI's init.d so even the plugin classpath sees the mirror first.
+def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        maven { url = centralMirror }
+        google()
+        gradlePluginPortal()
+    }
+    def dependencies = settings.dependencyResolutionManagement
+    dependencies.repositories.maven { url = centralMirror }
+
+    // The root build adds repositories to all subprojects during evaluation.
+    // Configure them earlier, respecting Flutter's FAIL_ON_PROJECT_REPOS mode.
+    settings.gradle.projectsLoaded { build ->
+        build.rootProject.allprojects { project ->
+            project.buildscript.repositories.maven { url = centralMirror }
+            if (dependencies.repositoriesMode.get() == RepositoriesMode.PREFER_PROJECT) {
+                project.repositories.maven {
+                    url = 'https://storage.googleapis.com/download.flutter.io'
+                    content { includeGroup 'io.flutter' }
+                }
+                project.repositories.maven { url = centralMirror }
+            }
+        }
+    }
+}
