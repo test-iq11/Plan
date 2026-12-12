@@ -125,8 +125,18 @@ jobs:
             sleep 3
           done
           test "$(timeout 5 adb shell getprop sys.boot_completed | tr -d "\r")" = 1
-          adb shell input keyevent 82
           bash flutter_app/tool/android_smoke.sh "$RUNNER_TEMP/Khattati-Flutter-2.5.0.apk" iq.school.khattati.plan.art250
+
+      - name: Keep emulator evidence if offline startup fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: khattati-emulator-diagnostics
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/khattati-smoke/*.xml
+            ${{ runner.temp }}/khattati-smoke/*.png
+            ${{ runner.temp }}/khattati-smoke/*.txt
 
   publish:
     name: Publish the tested Android installer

@@ -190,11 +190,13 @@ class _Grid extends CustomPainter {
 class PlanTab extends StatelessWidget {
   const PlanTab({
     super.key,
+    required this.identifier,
     required this.label,
     required this.icon,
     required this.selected,
     required this.tap,
   });
+  final String identifier;
   final String label;
   final IconData icon;
   final bool selected;
@@ -205,6 +207,7 @@ class PlanTab extends StatelessWidget {
     final fg = selected ? colors.primary : colors.onSurfaceVariant;
     return Expanded(
       child: Semantics(
+        identifier: identifier,
         selected: selected,
         button: true,
         child: InkWell(

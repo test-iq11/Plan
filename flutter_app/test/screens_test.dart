@@ -10,7 +10,37 @@ void main() {
   late Catalog catalog;
   setUpAll(() async => catalog = await Catalog.load());
 
-  testWidgets('the Flutter routes show daily sections and open a topic from annual planning', (tester) async {
+  testWidgets('cold start loads both planning destinations and switches them offline', (tester) async {
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(PlanStore.channel, (_) => null);
+    addTearDown(() => messenger.setMockMethodCallHandler(PlanStore.channel, null));
+
+    await tester.pumpWidget(const KhattatiApp());
+    // Catalog decoding uses Flutter's background isolate for large assets.
+    // Give real I/O time to complete before settling the animated loading screen.
+    for (var i = 0; i < 100 && find.byType(PlanHome).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(find.byType(PlanHome), findsOneWidget);
+    await tester.pumpAndSettle();
+    final daily = find.bySemanticsIdentifier('plan_daily');
+    final annual = find.bySemanticsIdentifier('plan_annual');
+    expect(daily, findsOneWidget);
+    expect(annual, findsOneWidget);
+    expect(find.text('تفاصيل الدرس'), findsOneWidget);
+    await tester.tap(annual);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('annual-sample')), findsOneWidget);
+    await tester.tap(daily);
+    await tester.pumpAndSettle();
+    expect(find.text('تفاصيل الدرس'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Flutter routes show daily sections and open a topic from annual planning', (
+    tester,
+  ) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       PlanStore.channel,
       (MethodCall call) async => null,

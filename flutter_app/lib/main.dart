@@ -266,6 +266,7 @@ class _PlanHomeState extends State<PlanHome> {
     Widget tabs() => Row(
       children: [
         PlanTab(
+          identifier: 'plan_daily',
           label: 'الخطة اليومية',
           icon: Icons.menu_book_outlined,
           selected: tab == 0,
@@ -273,6 +274,7 @@ class _PlanHomeState extends State<PlanHome> {
         ),
         const SizedBox(width: 8),
         PlanTab(
+          identifier: 'plan_annual',
           label: 'الخطة السنوية',
           icon: Icons.calendar_month_outlined,
           selected: tab == 1,
