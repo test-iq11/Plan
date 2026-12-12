@@ -62,6 +62,21 @@ void main() {
       }
     }
   });
+  if (output != null) {
+    test('render example textbook questions with and without figures', () async {
+      for (final (grade, page) in [(1, 56), (2, 10), (3, 150), (4, 56), (5, 168), (6, 191)]) {
+        final lesson = catalog
+            .inGrade(grade)
+            .singleWhere(
+              (lesson) => readMap(readMap(catalog.content['bookTalk'])[lesson.id])['page'] == page,
+            );
+        final sheet = DailySheet.build(DailySettings(catalog, {'id': lesson.id}), catalog).first;
+        for (final paper in PaperLayout.daily(sheet)) {
+          await capture(await paper.rasterize(scale: 1.35), 'book-$grade-${paper.page}');
+        }
+      }
+    });
+  }
   for (final width in [320.0, 390.0, 980.0]) {
     testWidgets('choose each plan design independently at $width pixels', (tester) async {
       tester.view.devicePixelRatio = 1;

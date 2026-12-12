@@ -62,11 +62,13 @@ jobs:
         working-directory: flutter_app
         run: |
           KHATTATI_SIDE_BY_SIDE=1 flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/Khattati-Flutter-2.5.0-unsigned.apk"
-          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.5.0-unsigned.apk" | grep -Fx 'lib/arm64-v8a/libflutter.so'
-          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.5.0-unsigned.apk" | grep -Fx 'lib/x86_64/libflutter.so'
-          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.5.0-unsigned.apk" > "$RUNNER_TEMP/entries"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/Khattati-Flutter-2.5.1-unsigned.apk"
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.5.1-unsigned.apk" | grep -Fx 'lib/arm64-v8a/libflutter.so'
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.5.1-unsigned.apk" | grep -Fx 'lib/x86_64/libflutter.so'
+          unzip -Z1 "$RUNNER_TEMP/Khattati-Flutter-2.5.1-unsigned.apk" > "$RUNNER_TEMP/entries"
           grep -Fx 'assets/flutter_assets/assets/catalog.json' "$RUNNER_TEMP/entries"
+          grep -Fx 'assets/flutter_assets/assets/book_talk.json' "$RUNNER_TEMP/entries"
+          test "$(grep -c '^assets/flutter_assets/assets/talk/.*[.]webp$' "$RUNNER_TEMP/entries")" -eq 18
           test "$(grep -c '^assets/flutter_assets/assets/folio/.*\.webp$' "$RUNNER_TEMP/entries")" -eq 16
           test "$(grep -c '^assets/flutter_assets/assets/gallery/.*\.webp$' "$RUNNER_TEMP/entries")" -eq 94
       - name: Sign the standalone APK and verify the signature
@@ -79,23 +81,23 @@ jobs:
           trap 'rm -f "$password" "$store"' EXIT
           openssl rand -hex 32 > "$password"
           keytool -genkeypair -storetype PKCS12 -keystore "$store" \
-            -alias khattati -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Khattati Flutter 2.5.0' \
+            -alias khattati -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Khattati Flutter 2.5.1' \
             -storepass:file "$password"
-          apk="$RUNNER_TEMP/Khattati-Flutter-2.5.0.apk"
+          apk="$RUNNER_TEMP/Khattati-Flutter-2.5.1.apk"
           "$signer" sign --ks "$store" --ks-key-alias khattati --ks-pass "file:$password" \
-            --out "$apk" "$RUNNER_TEMP/Khattati-Flutter-2.5.0-unsigned.apk"
+            --out "$apk" "$RUNNER_TEMP/Khattati-Flutter-2.5.1-unsigned.apk"
           "$signer" verify --verbose --print-certs "$apk"
           "$ANDROID_HOME/build-tools/35.0.1/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
-          grep -F "package: name='iq.school.khattati.plan.art250' versionCode='7' versionName='2.5.0'" "$RUNNER_TEMP/badging"
+          grep -F "package: name='iq.school.khattati.plan.art251' versionCode='8' versionName='2.5.1'" "$RUNNER_TEMP/badging"
           cd "$RUNNER_TEMP"
-          sha256sum Khattati-Flutter-2.5.0.apk > Khattati-Flutter-2.5.0.apk.sha256
+          sha256sum Khattati-Flutter-2.5.1.apk > Khattati-Flutter-2.5.1.apk.sha256
       - name: Save the signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: Khattati-Flutter-2.5.0-Android
+          name: Khattati-Flutter-2.5.1-Android
           path: |
-            ${{ runner.temp }}/Khattati-Flutter-2.5.0.apk
-            ${{ runner.temp }}/Khattati-Flutter-2.5.0.apk.sha256
+            ${{ runner.temp }}/Khattati-Flutter-2.5.1.apk
+            ${{ runner.temp }}/Khattati-Flutter-2.5.1.apk.sha256
           if-no-files-found: error
           compression-level: 0
       - name: Install the same signed APK offline in the Android emulator
@@ -125,7 +127,7 @@ jobs:
             sleep 3
           done
           test "$(timeout 5 adb shell getprop sys.boot_completed | tr -d "\r")" = 1
-          bash flutter_app/tool/android_smoke.sh "$RUNNER_TEMP/Khattati-Flutter-2.5.0.apk" iq.school.khattati.plan.art250
+          bash flutter_app/tool/android_smoke.sh "$RUNNER_TEMP/Khattati-Flutter-2.5.1.apk" iq.school.khattati.plan.art251
 
       - name: Keep emulator evidence if offline startup fails
         if: failure()
@@ -141,21 +143,21 @@ jobs:
   publish:
     name: Publish the tested Android installer
     needs: flutter-android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release-2.5.0]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release-2.5.1]')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Khattati-Flutter-2.5.0-Android
+          name: Khattati-Flutter-2.5.1-Android
       - name: Verify and publish the APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          sha256sum -c Khattati-Flutter-2.5.0.apk.sha256
-          gh release create v2.5.0 Khattati-Flutter-2.5.0.apk Khattati-Flutter-2.5.0.apk.sha256 \
+          sha256sum -c Khattati-Flutter-2.5.1.apk.sha256
+          gh release create v2.5.1 Khattati-Flutter-2.5.1.apk Khattati-Flutter-2.5.1.apk.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'خطتي ٢.٥.٠ | تصاميم بعرض الورقة وأمثلة محلولة' \
-            --notes 'نزّل ملف Khattati-Flutter-2.5.0.apk الموقّع مباشرة. يعمل كتثبيت مستقل بجانب ٢.٤.٠ بإعدادات منفصلة. يتضمن ٤٧ تصميمًا لليومية والسنوية، منها ١٦ بعرض الورقة. أصبح المعرض يستعمل صورًا مصغّرة محلية. أضفنا مثالين محلولين تحت أتعلّم وتمرينًا مختلفًا في أتأكّد.'
+            --title 'خطتي ٢.٥.١ | أمثلة التهيئة وأسئلة أتحدّث من الكتاب' \
+            --notes 'نزّل ملف Khattati-Flutter-2.5.1.apk الموقّع. يُثبَّت بجانب ٢.٥.٠ بإعدادات منفصلة. في الخطة اليومية مثالان محلولان في «التهيئة»، ومثال واحد في «أتعلّم»، وتمرين مختلف في «أتأكّد». تظهر أسئلة «أتحدّث» من كتب الرياضيات للصفوف الستة مع رقم الصفحة والرسوم المرافقة. للموضوعات التي لا تحتوي هذه الفقرة مناقشة مقترحة مستقلة.'

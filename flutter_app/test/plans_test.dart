@@ -71,7 +71,7 @@ void main() {
     }
   });
 
-  test('two worked examples then an independent check across every lesson and model', () {
+  test('two worked warm-up examples, one learning example and an independent check', () {
     final numberPattern = RegExp(r'[−+]?[٠-٩0-9]+(?:٫[٠-٩0-9]+)?');
     String task(String s) {
       final inputs = numberPattern.allMatches(s).take(2).map((m) => m[0]!).toList();
@@ -87,10 +87,18 @@ void main() {
       for (final sheet in variants) {
         final key = '${lesson.id} ${sheet.style.name}';
         final examples = sheet.examples;
-        expect(examples.length, greaterThanOrEqualTo(2), reason: key);
-        expect(sheet.teaching.first.label, 'أتعلّم', reason: key);
-        expect(sheet.teaching.skip(1).take(examples.length), orderedEquals(examples), reason: key);
-        final check = sheet.teaching[examples.length + 1];
+        expect(sheet.warmUp, hasLength(3), reason: key);
+        expect(sheet.warmUp.first.label, 'التهيئة', reason: key);
+        expect(sheet.teaching.map((e) => e.label).take(3), ['أتعلّم', 'مثال', 'أتأكّد'], reason: key);
+        expect(sheet.teaching.where((e) => e.label.startsWith('مثال')), hasLength(1), reason: key);
+        final learn = sheet.teaching[1];
+        expect(learn.text.trim(), isNotEmpty, reason: key);
+        expect(learn.text.trim().endsWith('؟'), isFalse, reason: key);
+        if (lesson.text('example').isNotEmpty) {
+          expect(learn.text, readMap(catalog.content['learnExamples'])[lesson.id], reason: key);
+          expect(task(learn.text), isNot(task(sheet.practice[4].text)), reason: key);
+        }
+        final check = sheet.teaching[2];
         expect(check.label, 'أتأكّد', reason: key);
         expect(check.text.trim(), isNotEmpty, reason: key);
         for (final e in examples) {
@@ -99,12 +107,44 @@ void main() {
           expect(e.text.trim().endsWith('؟'), isFalse, reason: key);
         }
         expect(
-          [...examples, check].map((e) => task(e.text)).toSet(),
-          hasLength(examples.length + 1),
-          reason: '$key ${[...examples, check]}',
+          [...examples, learn, check].map((e) => task(e.text)).toSet(),
+          hasLength(4),
+          reason: '$key ${[...examples, learn, check]}',
         );
       }
     }
+  });
+
+  test('discussion follows textbook page across all models and never invents a source', () async {
+    final counts = List.filled(6, 0);
+    var figures = 0;
+    final book = readMap(catalog.content['bookTalk']);
+    expect(book, hasLength(274));
+    for (final lesson in catalog.lessons) {
+      final settings = DailySettings(catalog, {'id': lesson.id});
+      final sheets = DailySheet.build(settings, catalog, samples: true);
+      final prompt = sheets.first.teaching[3];
+      expect(sheets.map((s) => s.teaching[3]).toSet(), hasLength(1), reason: lesson.id);
+      expect(prompt.text.trim(), isNotEmpty, reason: lesson.id);
+      if (lesson.kind != 'درس' || lesson.title.startsWith('خطة حل المسألة')) {
+        expect(prompt.label, 'مناقشة مقترحة', reason: lesson.id);
+        expect(prompt.page, isNull);
+        continue;
+      }
+      expect(prompt.label, 'أتحدّث', reason: lesson.id);
+      expect(prompt.page, inInclusiveRange(lesson.book, lesson.book + 2), reason: lesson.id);
+      expect(prompt.text, readMap(book[lesson.id])['text']);
+      counts[lesson.grade - 1]++;
+      if (prompt.figure case final figure?) {
+        figures++;
+        final pages = PaperLayout.daily(sheets.first);
+        final page = pages.singleWhere((p) => p.figureAsset == figure.asset);
+        final image = await page.rasterize(scale: .65);
+        image.dispose();
+      }
+    }
+    expect(counts, [56, 48, 48, 40, 39, 43]);
+    expect(figures, 18);
   });
 
   test('the integer examples are from worked pages 14 and 15, never from the check exercises', () {
@@ -113,6 +153,12 @@ void main() {
       expect(examples, contains('الإطفاء'));
       expect(examples, contains('غواصة'));
       final check = sheet.teaching.firstWhere((e) => e.label == 'أتأكّد');
+      final talk = sheet.teaching[3];
+      expect(talk.page, 16);
+      expect(
+        talk.text.replaceAll(RegExp(r'[\u2066\u2069]'), ''),
+        'كيف أجد ناتج جمع العددين الصحيحين −١٦ و−١٩؟',
+      );
       expect(check.text, contains('٢١'));
       expect(examples, isNot(contains('٢١')));
     }
@@ -165,7 +211,7 @@ void main() {
     expect(DailySettings(catalog, settings.toJson()).toJson(), settings.toJson());
     final copies = DailySheet.build(settings, catalog, samples: true);
     expect(copies.every((s) => s.lesson.id == '6.1.3'), isTrue);
-    expect(copies.map((s) => s.teaching[1].text).toSet(), hasLength(3));
+    expect(copies.map((s) => s.examples.first.text).toSet(), hasLength(3));
     expect(copies.first.teaching.map((e) => e.label), containsAll(['أتعلّم', 'أتأكّد', 'أتحدّث']));
     expect(copies.first.practice.map((e) => e.label), contains('أفكّر'));
     final batch = DailySheet.build(settings, catalog);

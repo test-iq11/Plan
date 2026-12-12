@@ -12,47 +12,70 @@ class PaperThumbnail extends StatefulWidget {
   State<PaperThumbnail> createState() => _PaperThumbnailState();
 }
 
-class _PaperThumbnailState extends State<PaperThumbnail> {
+class _PaperImage {
+  _PaperImage(this.onChange);
+  final VoidCallback onChange;
   ImageStream? stream;
-  ImageInfo? artwork;
+  ImageInfo? frame;
   late final listener = ImageStreamListener((next, synchronous) {
-    artwork?.dispose();
-    artwork = next;
-    if (!synchronous && mounted) setState(() {});
+    frame?.dispose();
+    frame = next;
+    if (!synchronous) onChange();
   });
 
-  void changeStyle() {
+  void resolve(ImageStream? next) {
     stream?.removeListener(listener);
-    artwork?.dispose();
-    artwork = null;
-    final style = widget.paper.style;
-    stream = style.fullWidth ? ornamentStream(style) : null;
+    frame?.dispose();
+    frame = null;
+    stream = next;
     stream?.addListener(listener);
+  }
+}
+
+class _PaperThumbnailState extends State<PaperThumbnail> {
+  void refresh() {
+    if (mounted) setState(() {});
+  }
+
+  late final artwork = _PaperImage(refresh);
+  late final question = _PaperImage(refresh);
+
+  void updateImages(PlanPaper? previous) {
+    final paper = widget.paper;
+    if (previous?.style != paper.style) {
+      artwork.resolve(paper.style.fullWidth ? ornamentStream(paper.style) : null);
+    }
+    final asset = paper.figureAsset;
+    if (asset != previous?.figureAsset) {
+      question.resolve(asset == null ? null : figureStream(asset));
+    }
   }
 
   @override
   void initState() {
     super.initState();
-    changeStyle();
+    updateImages(null);
   }
 
   @override
   void didUpdateWidget(PaperThumbnail oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.paper.style != widget.paper.style) changeStyle();
+    updateImages(oldWidget.paper);
   }
 
   @override
   void dispose() {
-    stream?.removeListener(listener);
-    artwork?.dispose();
+    artwork.resolve(null);
+    question.resolve(null);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AspectRatio(
     aspectRatio: a4.width / a4.height,
-    child: ClipRect(child: CustomPaint(painter: PaperPainter(widget.paper, artwork?.image))),
+    child: ClipRect(
+      child: CustomPaint(painter: PaperPainter(widget.paper, artwork.frame?.image, question.frame?.image)),
+    ),
   );
 }
 

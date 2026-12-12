@@ -23,13 +23,13 @@ android {
         versionName = flutter.versionName
     }
 
-    // The 2.4.0 signing key was ephemeral. Install 2.5.0 alongside it.
+    // The 2.5.0 signing key was ephemeral. Install 2.5.1 alongside it.
     // A local distribution build can still target the original application ID.
     buildTypes {
         release {
             signingConfig = null
             if (System.getenv("KHATTATI_SIDE_BY_SIDE") == "1") {
-                applicationIdSuffix ".art250"
+                applicationIdSuffix ".art251"
             }
         }
     }

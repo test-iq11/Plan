@@ -38,9 +38,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the Flutter routes show daily sections and open a topic from annual planning', (
-    tester,
-  ) async {
+  testWidgets('the Flutter routes show daily sections and open a topic from annual planning', (tester) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       PlanStore.channel,
       (MethodCall call) async => null,
@@ -107,6 +105,18 @@ void main() {
       scrollable: find.descendant(of: preview, matching: find.byType(Scrollable)),
     );
     expect(firstSession, findsOneWidget);
+    final labels = [
+      'التهيئة',
+      'مثال محلول ١  ص ١٤',
+      'مثال محلول ٢  ص ١٥',
+      'التدريس (الشرح والتفسير)',
+      'أتعلّم',
+      'مثال',
+      'أتأكّد',
+      'أتحدّث  ص ١٦',
+    ];
+    final positions = labels.map((label) => tester.getTopLeft(find.text(label)).dy).toList();
+    expect(positions, orderedEquals([...positions]..sort()));
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('الخطة السنوية'));

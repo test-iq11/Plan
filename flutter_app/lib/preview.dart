@@ -407,9 +407,9 @@ class _DailyPaper extends StatelessWidget {
                 const Divider(height: 20),
                 for (final item in sheet.foundations) _step(item, color),
                 _session('الحصة الأولى', sessionDate(sheet.settings.date), color),
-                _step(sheet.warm, color),
+                for (final item in sheet.warmUp) _step(item, color, highlight: item != sheet.warm),
                 _phase('التدريس (الشرح والتفسير)', color),
-                for (final (i, item) in sheet.teaching.indexed) _step(item, color, highlight: i > 0 && i <= sheet.examples.length),
+                for (final (i, item) in sheet.teaching.indexed) _step(item, color, highlight: i == 1),
                 _session('الحصة الثانية', sessionDate(sheet.settings.secondDate), color),
                 _phase('التدريب', color),
                 for (final item in sheet.practice) _step(item, color),
@@ -459,10 +459,21 @@ class _DailyPaper extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          item.label,
+          entryTitle(item),
           style: TextStyle(color: color, fontWeight: FontWeight.w700),
         ),
-        Text(item.text, textAlign: TextAlign.right),
+        if (item.figure case final figure?)
+          ColoredBox(
+            color: Colors.white,
+            child: Image.asset(
+              figure.asset,
+              width: figure.width.toDouble(),
+              semanticLabel: item.text,
+              fit: BoxFit.contain,
+            ),
+          )
+        else
+          Text(item.text, textAlign: TextAlign.right),
       ],
     ),
   );

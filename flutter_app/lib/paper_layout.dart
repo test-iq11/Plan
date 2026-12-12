@@ -22,7 +22,8 @@ typedef _Draw = void Function(Canvas canvas, double y);
 typedef _Cell = ({String text, double width, Color background, bool bold});
 
 class _Band {
-  const _Band(this.height, this.draw);
+  const _Band(this.height, this.draw, {this.figure});
+  final ({String asset, Rect box})? figure;
   final double height;
   final _Draw draw;
 }
@@ -53,7 +54,9 @@ class PlanPaper {
   final _PaperArea _area;
   Rect get contentBounds => _area.bounds;
 
-  void draw(Canvas canvas, {ui.Image? ornament}) {
+  String? get figureAsset => _bands.map((b) => b.figure?.asset).nonNulls.firstOrNull;
+
+  void draw(Canvas canvas, {ui.Image? ornament, ui.Image? figure}) {
     canvas.save();
     canvas.clipRect(Offset.zero & a4);
     canvas.drawColor(Colors.white, BlendMode.src);
@@ -64,6 +67,15 @@ class PlanPaper {
     var y = 0.0;
     for (final band in _bands) {
       band.draw(canvas, y);
+      final target = band.figure;
+      if (target != null && figure != null) {
+        canvas.drawImageRect(
+          figure,
+          Rect.fromLTWH(0, 0, figure.width.toDouble(), figure.height.toDouble()),
+          target.box.shift(Offset(0, y)),
+          Paint()..filterQuality = FilterQuality.medium,
+        );
+      }
       y += band.height;
     }
     if (style.fullWidth) {
@@ -109,9 +121,12 @@ class PlanPaper {
     final height = (a4.height * scale).round();
     final canvas = Canvas(recorder)..scale(width / a4.width, height / a4.height);
     final artwork = style.fullWidth ? await loadOrnament(style) : null;
+    ImageInfo? question;
     try {
-      draw(canvas, ornament: artwork?.image);
+      if (figureAsset case final asset?) question = await _loadFrame(figureStream(asset));
+      draw(canvas, ornament: artwork?.image, figure: question?.image);
     } finally {
+      question?.dispose();
       artwork?.dispose();
     }
     final picture = recorder.endRecording();
@@ -131,9 +146,12 @@ ImageStream ornamentStream(PaperStyle style, {bool print = false}) => ResizeImag
   AssetImage(style.artwork),
 ).resolve(ImageConfiguration.empty);
 
-Future<ImageInfo> loadOrnament(PaperStyle style) {
+ImageStream figureStream(String asset) => AssetImage(asset).resolve(ImageConfiguration.empty);
+
+Future<ImageInfo> loadOrnament(PaperStyle style) => _loadFrame(ornamentStream(style, print: true));
+
+Future<ImageInfo> _loadFrame(ImageStream stream) {
   final result = Completer<ImageInfo>();
-  final stream = ornamentStream(style, print: true);
   late ImageStreamListener listener;
   listener = ImageStreamListener(
     (info, _) {
@@ -150,21 +168,21 @@ Future<ImageInfo> loadOrnament(PaperStyle style) {
 }
 
 class PaperPainter extends CustomPainter {
-  const PaperPainter(this.paper, [this.ornament]);
-  final ui.Image? ornament;
+  const PaperPainter(this.paper, [this.ornament, this.figure]);
+  final ui.Image? ornament, figure;
   final PlanPaper paper;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / a4.width, size.height / a4.height);
-    paper.draw(canvas, ornament: ornament);
+    paper.draw(canvas, ornament: ornament, figure: figure);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(PaperPainter oldDelegate) =>
-      paper != oldDelegate.paper || ornament != oldDelegate.ornament;
+      paper != oldDelegate.paper || ornament != oldDelegate.ornament || figure != oldDelegate.figure;
 }
 
 class PaperLayout {
@@ -180,19 +198,22 @@ class PaperLayout {
     ];
     List<_Band> layout({required bool compact}) {
       _Band section(String value) => _section(value, style, compact: compact);
-      _Band step(Entry item, {bool label = true, bool example = false, Color? ink}) =>
-          _step(item, label: label, example: example, color: ink ?? color, compact: compact);
+      _Band step(Entry item, {bool label = true, bool example = false}) =>
+          _step(item, label: label, example: example, color: color, compact: compact);
       return [
         _combine([_session(sheet, style, second: false), ...foundations]),
-        _combine([section('١   التهيئة'), step(sheet.warm, label: false)]),
-        _combine([section('٢   التدريس (الشرح والتفسير)'), step(sheet.teaching.first)]),
-        for (final (i, item) in sheet.teaching.skip(1).indexed)
-          step(item, example: i < sheet.examples.length, ink: color),
         _combine([
-          _session(sheet, style, second: true),
-          section('٣   التدريب'),
-          step(sheet.practice.first),
+          section('١   التهيئة'),
+          step(sheet.warm, label: false),
+          for (final example in sheet.examples) step(example, example: true),
         ]),
+        _combine([
+          section('٢   التدريس (الشرح والتفسير)'),
+          step(sheet.teaching.first),
+          step(sheet.teaching[1], example: true),
+        ]),
+        for (final item in sheet.teaching.skip(2)) step(item),
+        _combine([_session(sheet, style, second: true), section('٣   التدريب'), step(sheet.practice.first)]),
         for (final item in sheet.practice.skip(1).take(3)) step(item),
         _combine([section('٤   التقويم'), step(sheet.practice[4], label: false)]),
         _combine([section('٥   التوسعة'), step(sheet.practice[5], label: false)]),
@@ -399,8 +420,7 @@ _Band _session(DailySheet sheet, PaperStyle style, {required bool second}) {
 }
 
 _Band _pair(Entry start, Entry end, PaperStyle style) => _grid([
-  for (final item in [start, end])
-    _cell('${item.label}  /  ${item.text}', a4.width / 2, Color(style.light)),
+  for (final item in [start, end]) _cell('${item.label}  /  ${item.text}', a4.width / 2, Color(style.light)),
 ], line: Color(style.line));
 
 _Band _section(String title, PaperStyle style, {required bool compact}) {
@@ -453,28 +473,48 @@ _Band _step(
   final padding = compact ? 2.0 : 4.6;
   final labelWidth = label ? 108.0 : 0.0;
   final valueWidth = a4.width - 22 - labelWidth;
-  final titleHeight = label ? _height(item.label, labelWidth - 7, size: size, bold: true) : 0.0;
-  final valueHeight = _height(item.text, valueWidth, size: size, bold: false);
+  final title = entryTitle(item);
+  final titleHeight = label ? _height(title, labelWidth - 7, size: size, bold: true) : 0.0;
+  final figure = item.figure;
+  // Keep the book's original diagrams and inline symbols at the text baseline scale.
+  final scale = size / 14;
+  final valueHeight = figure == null
+      ? _height(item.text, valueWidth, size: size, bold: false)
+      : figure.height * scale;
   final h = (titleHeight > valueHeight ? titleHeight : valueHeight) + padding * 2;
-  return _Band(h, (canvas, y) {
-    if (example) {
-      _fill(canvas, Rect.fromLTWH(0, y, a4.width, h), color.withValues(alpha: .075));
-    }
-    if (label) {
-      _paintText(
-        canvas,
-        item.label,
-        a4.width - labelWidth - 9,
-        y + padding,
-        labelWidth,
-        size: size,
-        bold: true,
-        color: color,
-      );
-    }
-    _paintText(canvas, item.text, 11, y + padding, valueWidth, size: size);
-    _rule(canvas, Offset(0, y + h), Offset(a4.width, y + h), _rules.withValues(alpha: .55));
-  });
+  return _Band(
+    h,
+    (canvas, y) {
+      if (example) {
+        _fill(canvas, Rect.fromLTWH(0, y, a4.width, h), color.withValues(alpha: .075));
+      }
+      if (label) {
+        _paintText(
+          canvas,
+          title,
+          a4.width - labelWidth - 9,
+          y + padding,
+          labelWidth,
+          size: size,
+          bold: true,
+          color: color,
+        );
+      }
+      if (figure == null) _paintText(canvas, item.text, 11, y + padding, valueWidth, size: size);
+      _rule(canvas, Offset(0, y + h), Offset(a4.width, y + h), _rules.withValues(alpha: .55));
+    },
+    figure: figure == null
+        ? null
+        : (
+            asset: figure.asset,
+            box: Rect.fromLTWH(
+              11 + valueWidth - figure.width * scale,
+              padding,
+              figure.width * scale,
+              valueHeight,
+            ),
+          ),
+  );
 }
 
 _Band _annualCover(String grade, PaperStyle style) => style.fullWidth

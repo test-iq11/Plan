@@ -435,11 +435,12 @@ class Catalog {
     final files = await Future.wait([
       rootBundle.loadString('assets/catalog.json'),
       rootBundle.loadString('assets/daily_content.json'),
+      rootBundle.loadString('assets/book_talk.json'),
     ]);
-    return Catalog(
-      (jsonDecode(files.first) as List).map((r) => Lesson(readMap(r))).toList(),
-      readMap(jsonDecode(files.last)),
-    );
+    return Catalog((jsonDecode(files.first) as List).map((r) => Lesson(readMap(r))).toList(), {
+      ...readMap(jsonDecode(files[1])),
+      'bookTalk': readMap(jsonDecode(files[2])),
+    });
   }
 
   List<Lesson> inGrade(int grade) => byGrade[grade]!;
